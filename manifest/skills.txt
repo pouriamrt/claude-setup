@@ -1,0 +1,17 @@
+# Third-party skills installed with: npx skills add <owner/repo> -s <skill> -g -a claude-code -y --copy
+# Format: <owner/repo> <skill-name> [other installed dir names that count as present]
+mattpocock/skills code-review
+mattpocock/skills grilling
+mattpocock/skills tdd
+blader/humanizer humanizer
+pbakaus/impeccable impeccable
+shadcn/ui shadcn
+GoogleChrome/modern-web-guidance modern-web-guidance
+Leonxlnx/taste-skill design-taste-frontend
+tt-a1i/archify archify
+pouriamrt/libcst-codemod libcst-codemod
+pouriamrt/outlook-cli outlook-cli
+pouriamrt/ms-teams-cli teams-cli ms-teams-cli
+Orchestra-Research/AI-Research-SKILLs dspy
+Orchestra-Research/AI-Research-SKILLs chroma
+Orchestra-Research/AI-Research-SKILLs faiss

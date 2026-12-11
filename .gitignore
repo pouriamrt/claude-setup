@@ -1,0 +1,5 @@
+leak-denylist.txt
+*.bak*
+__pycache__/
+CLAUDE.personal.md
+.superpowers/

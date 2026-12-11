@@ -1,0 +1,8 @@
+# Work CLIs. Format: <binary>|<install hint>|<skill install command, run only when the binary exists>
+officecli|see https://github.com/iOfficeAI/OfficeCli releases|officecli skills claude
+playwright-cli|npm i -g @playwright/cli|playwright-cli install --skills claude --global
+repomix|npm i -g repomix|
+outlook|uv tool install git+https://github.com/pouriamrt/outlook-cli|
+teams|uv tool install git+https://github.com/pouriamrt/ms-teams-cli|
+gh|winget install GitHub.cli|
+ast-grep|npm i -g @ast-grep/cli|

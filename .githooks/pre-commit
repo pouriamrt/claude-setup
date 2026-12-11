@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Block commits that carry personal or secret content, in files or in the commit identity.
+root=$(git rev-parse --show-toplevel)
+ident="$(git config user.name) $(git config user.email)"
+printf '%s\n' "$ident" | bash "$root/scripts/leak-scan.sh" - || {
+  echo "pre-commit: commit identity looks personal; set a public one, e.g. git config user.email <id>+<user>@users.noreply.github.com" >&2
+  exit 1
+}
+exec bash "$root/scripts/leak-scan.sh" --staged

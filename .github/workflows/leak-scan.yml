@@ -1,0 +1,17 @@
+name: leak-scan
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Scan tracked files
+        run: bash scripts/leak-scan.sh
+      - name: Scan commit authors and committers
+        run: git log --format='%an %ae %cn %ce' | bash scripts/leak-scan.sh -
+      - name: Leak-scan self-test
+        run: bash tests/test_leak_scan.sh

@@ -1,0 +1,90 @@
+{
+  "outputStyle": "Explanatory",
+  "attribution": {
+    "commit": "",
+    "pr": "",
+    "sessionUrl": false
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "bash ~/.claude/statusline-command.sh"
+  },
+  "autoMemoryEnabled": true,
+  "teammateMode": "auto",
+  "permissions": {
+    "defaultMode": "auto"
+  },
+  "env": {
+    "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1",
+    "CLAUDE_CODE_FORK_SUBAGENT": "1",
+    "CLAUDE_CODE_USE_POWERSHELL_TOOL": "1",
+    "ENABLE_TOOL_SEARCH": "auto:5",
+    "CLAUDE_CODE_SCROLL_SPEED": "3"
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/.claude/hooks/shared/simplify-gate-reset.sh",
+            "timeout": 60,
+            "async": true
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/.claude/hooks/shared/simplify-rearm.sh",
+            "timeout": 15
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/.claude/hooks/shared/memory-reminder.sh",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash -c 'in=$(cat); case \"$in\" in *.md*|*.txt*|*.tex*) printf %s \"$in\" | python ~/.claude/hooks/shared/prose-gate-track.py;; esac'",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/.claude/hooks/shared/simplify-gate.sh",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash -c 'in=$(cat); if ls /tmp/claude-prose-gate-*.txt >/dev/null 2>&1; then printf %s \"$in\" | python ~/.claude/hooks/shared/prose-gate.py; else echo {}; fi'",
+            "timeout": 25
+          }
+        ]
+      }
+    ]
+  }
+}
