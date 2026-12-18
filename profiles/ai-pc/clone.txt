@@ -1,1 +1,3 @@
-none
+# Repos cloned whole into ~/.agents/skills/<dest> (the prose hook needs files outside the skill folder).
+# Format: <owner/repo> <dest> <skill-subpath>...   each subpath is linked into ~/.claude/skills/
+NulightJens/humanizer-stack humanizer-stack skills/structural-humanizer
