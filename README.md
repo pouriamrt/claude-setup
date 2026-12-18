@@ -81,6 +81,57 @@ The shared `CLAUDE.md` ends by importing `~/.claude/CLAUDE.personal.md`. The ins
 
 Personal hooks can sit in `~/.claude/hooks/` next to `shared/`, with their entries in your `settings.json`; the merge only manages entries that point into `hooks/shared/`.
 
+## Apps for the `ai-pc` profile
+
+`bash bootstrap.sh` installs these on Ubuntu 26.04. Groups can be left out with `--skip <group>`.
+
+<!-- apps:start -->
+| App | Group | For | Installed from | Update |
+|---|---|---|---|---|
+| git | `base` | Version control | Ubuntu | `sudo apt upgrade` |
+| curl | `base` | Downloads | Ubuntu | `sudo apt upgrade` |
+| jq | `base` | Reads JSON; the status line needs it | Ubuntu | `sudo apt upgrade` |
+| unzip | `base` | Unpacks the Bun and AWS installers | Ubuntu | `sudo apt upgrade` |
+| ssh | `base` | SSH client and rsync, for remote machines | Ubuntu | `sudo apt upgrade` |
+| libatomic1 | `base` | Library that Node and ROCm need | Ubuntu | `sudo apt upgrade` |
+| libnotify-bin | `base` | Desktop notifications | Ubuntu | `sudo apt upgrade` |
+| gh | `base` | GitHub from the terminal | GitHub's apt repo | `sudo apt upgrade` |
+| claude | `base` | Claude Code | claude.ai installer | `claude update` |
+| uv | `base` | Python versions, projects and tools | astral.sh installer | `uv self update` |
+| python | `base` | Python 3.14, also as plain `python` | uv | `uv python upgrade 3.14` |
+| ruff | `base` | Python linter and formatter | uv | `uv tool upgrade ruff` |
+| ty | `base` | Python type checker | uv | `uv tool upgrade ty` |
+| node | `base` | Node LTS and npm | nvm | `nvm install --lts --reinstall-packages-from=current && bash bootstrap.sh` |
+| pnpm | `base` | JavaScript package manager | npm | `npm i -g pnpm@latest` |
+| typescript | `base` | TypeScript 6 and its language server | npm | `npm i -g typescript@6 typescript-language-server@latest` |
+| pyright | `base` | Python language server | npm | `npm i -g pyright@latest` |
+| codegraph | `base` | Code search index for Claude | npm | `npm i -g @colbymchenry/codegraph@latest` |
+| codex | `tools` | OpenAI's coding agent, used by the codex plugin | npm | `npm i -g @openai/codex@latest` |
+| playwright-cli | `tools` | Drives a browser | npm | `npm i -g @playwright/cli@latest` |
+| repomix | `tools` | Packs a repo into one file | npm | `npm i -g repomix@latest` |
+| ast-grep | `tools` | Searches code by structure | npm | `npm i -g --allow-scripts=@ast-grep/cli @ast-grep/cli@latest` |
+| outlook | `tools` | Outlook mail and calendar | pouriamrt/outlook-cli, through uv | `uv tool upgrade --all` |
+| teams | `tools` | Microsoft Teams chats | pouriamrt/ms-teams-cli, through uv | `uv tool upgrade --all` |
+| agent-reach | `tools` | Reads web pages and social sites | Panniantong/Agent-Reach, through uv | `uv tool upgrade --all` |
+| hf | `tools` | Hugging Face models and datasets | uv | `uv tool upgrade huggingface_hub` |
+| yt-dlp | `tools` | Downloads video and subtitles; the watch plugin needs it | uv | `uv tool upgrade yt-dlp` |
+| sqlfluff | `tools` | SQL linter | uv | `uv tool upgrade sqlfluff` |
+| officecli | `tools` | Word, Excel and PowerPoint files | iOfficeAI/OfficeCLI release | `rm ~/.local/bin/officecli && bash bootstrap.sh` |
+| bun | `tools` | JavaScript runtime and test runner | bun.sh installer | `bun upgrade` |
+| ffmpeg | `docs` | Video and audio | Ubuntu | `sudo apt upgrade` |
+| poppler | `docs` | PDF tools | Ubuntu | `sudo apt upgrade` |
+| pandoc | `docs` | Converts documents | Ubuntu | `sudo apt upgrade` |
+| texlive | `docs` | LaTeX to PDF | Ubuntu | `sudo apt upgrade` |
+| chrome | `docs` | Browser that the chrome-devtools server drives | Google's package | `sudo apt upgrade` |
+| docker | `cloud` | Containers | Docker's apt repo | `sudo apt upgrade` |
+| terraform | `cloud` | Infrastructure as code | HashiCorp's apt repo | `sudo apt upgrade` |
+| gcloud | `cloud` | Google Cloud | Google's apt repo | `sudo apt upgrade` |
+| aws | `cloud` | Amazon Web Services | AWS installer | `rm -r ~/.local/aws-cli ~/.local/bin/aws && bash bootstrap.sh` |
+| vulkan | `ai` | GPU driver for Vulkan | Ubuntu | `sudo apt upgrade` |
+| llama.cpp | `ai` | Runs language models on the GPU | llama.cpp's Vulkan release | `rm -r ~/.local/opt/llama.cpp && bash bootstrap.sh` |
+| rocm | `rocm` | AMD's GPU software, for PyTorch | AMD's apt repo | `sudo apt upgrade` |
+<!-- apps:end -->
+
 ## Editing
 
 `~/.claude/rules/` and the linked skills are junctions into this repo, so editing them edits the repo. Commit and push from here, then `git pull && bash install.sh` on the other machines.
