@@ -116,7 +116,10 @@ remove_item() { # remove_item <kind> <name> <detail>
     mcp)    claude mcp remove -s user "$2" < /dev/null > /dev/null 2>&1 ;;
     skill)  npx -y skills remove "$2" -g -a claude-code -y < /dev/null > /dev/null 2>&1 && ! skill_present "$2" ;;
     clone|own) drop_link "$C/skills/$2" ;;
-    toolskill) path="$C/skills/$(tool_skill "$2")"; [ ! -e "$path" ] || backup "$path" ;;
+    toolskill)   # some tools keep the skill in ~/.agents and link to it: move both, or a re-added line looks installed
+      for path in "$C/skills/$(tool_skill "$2")" "$HOME/.agents/skills/$(tool_skill "$2")"; do
+        if [ -L "$path" ]; then rm "$path"; elif [ -e "$path" ]; then backup "$path"; fi
+      done ;;
     ecc|command)
       path="$C/$2"; [ "$1" = ecc ] || path="$C/commands/$2.md"
       [ -e "$path" ] || return 0

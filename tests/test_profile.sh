@@ -21,6 +21,22 @@ reset_lists() { # small made-up lists, so tests do not depend on the real ones
   local f; for f in skills clone ecc tools plugins mcp own; do echo none > "$P/$f.txt"; done
   printf 'skill explain-work\ncommand gloop\n' > "$P/own.txt"
 }
+
+# --- the real ai-pc lists, before the tests replace them
+names() { cat "$P"/{plugins,skills,clone,ecc,own,tools,mcp}.txt | tr -d '\r' | grep -vE '^(#|$)'; }
+for n in superpowers ponytail context7 pyright-lsp typescript-lsp frontend-design watch codex claude-md-management last30days \
+  visual-explainer langchain-skills humanizer structural-humanizer code-review grilling explain-work outlook-cli teams-cli officecli \
+  downloading-meeting-transcripts agent-reach playwright-cli impeccable design-taste-frontend archify llama-cpp gguf-quantization \
+  hf-cli rocm-doctor apu-memory-tuner supabase-postgres-best-practices property-based-testing video-analyzer code-reviewer \
+  python-reviewer security-reviewer python-patterns backend-patterns team-driven-development gloop verify codegraph chrome-devtools; do
+  names | grep -qE "(^|[ /])$n([ @.|]|\$)" || bad "ai-pc lists $n"
+done
+check left-out-on-purpose "! names | grep -E 'caveman|adhd'"
+# What the shared instructions tell Claude to use must be installed, or the profile must name a replacement.
+for n in $(cat "$R"/manifest/{skills,ecc}.txt | tr -d '\r' | grep -vE '^(#|$)' | sed -E 's|^[^ ]+/[^ ]+ ([^ ]+).*|\1|; s|.*/||; s|\.md$||') team-driven-development gloop verify; do
+  grep -qE "\`/?$n\`|\*\*$n\*\*" "$R/CLAUDE.md" "$R"/rules/common/*.md || continue
+  names | grep -qE "(^|[ /])$n([ @.|]|\$)" || grep -q "\`$n\`" "$P/CLAUDE.md" || bad "instructions mention $n, ai-pc does not install it"
+done
 reset_lists
 
 # Stand-ins log each call to seen.txt and fail when it contains the text in $T/fail.
@@ -43,7 +59,8 @@ d=${!#}; mkdir -p "$d/.git" "$d/agents" "$d/skills/one" "$d/skills/folder"
 echo "an agent" > "$d/agents/a.md"; echo x > "$d/skills/one/SKILL.md"; echo x > "$d/skills/folder/SKILL.md"
 EOS
 fake tool-cli <<'EOS'
-mkdir -p "$HOME/.claude/skills/tool"
+mkdir -p "$HOME/.agents/skills/tool" "$HOME/.claude/skills"; echo x > "$HOME/.agents/skills/tool/SKILL.md"
+ln -sfn "$HOME/.agents/skills/tool" "$HOME/.claude/skills/tool"
 EOS
 fake claude <<'EOS'
 P="$HOME/fake-plugins" M="$HOME/fake-mcp"; touch "$P" "$M"
@@ -74,12 +91,16 @@ run --profile ai-pc --offline --dry-run
 check dry-run-not-saved       "[ ! -e \"$C/.claude-setup-profile\" ]"
 
 run --profile ai-pc --offline || bad "profile run exit"
+check denylist-warning "grep -q 'leak-denylist.txt is missing: private names will not be blocked in commits' '$T/run.log'"
+check login-list       "tail -12 '$T/run.log' | grep -q 'gh auth login'"
 check profile-saved           "[ \"\$(cat \"$C/.claude-setup-profile\")\" = ai-pc ]"
 check only-listed-skills      "[ \"\$(links)\" = 'explain-work ' ]"
 check only-listed-commands    "[ \"\$(ls \"$C/commands\")\" = gloop.md ]"
 
+touch "$C/leak-denylist.txt"
 rm -rf "$C/commands"
 run --offline || bad "second run exit"
+check denylist-no-warning "! grep -q leak-denylist '$T/run.log'"
 check profile-remembered      "[ \"\$(ls \"$C/commands\")\" = gloop.md ]"
 
 printf 'skill no-such-skill\n' >> "$P/own.txt"
@@ -98,6 +119,7 @@ check local-list-read          "grep -q 'skills add someone/private-repo -s priv
 # --- no profile: as before, minus video-analyzer
 new_home; run --offline
 check no-profile-skills  "[ \"\$(links)\" = 'c4-architecture-deck downloading-meeting-transcripts explain-work repomix team-driven-development ' ]"
+check no-profile-no-extras "! grep -qE 'leak-denylist|auth login' '$T/run.log'"
 check no-profile-file    "[ ! -e \"$C/.claude-setup-profile\" ]"
 run --profile ai-pc --offline; printf 'skill video-analyzer\n' >> "$P/own.txt"; run --offline
 check profile-links-video "links | grep -q video-analyzer"
@@ -155,6 +177,7 @@ check plugin-removed     "[ $(seen 'plugin uninstall good@market -s user') -eq 1
 check mcp-removed        "[ $(seen 'mcp remove -s user graph') -eq 1 ]"
 check skill-removed      "[ $(seen 'skills remove writer -g -a claude-code -y') -eq 1 ]"
 check files-removed      "[ -z \"\$(ls \"$C/skills\" \"$C/commands\" \"$C/agents\" | grep -v :)\" ]"
+check tool-skill-can-return "[ ! -e \"$H/.agents/skills/tool\" ]"
 check link-targets-kept  "[ -f '$R/skills/explain-work/SKILL.md' ] && [ -f \"$H/.agents/skills/cloned/skills/one/SKILL.md\" ]"
 check edited-agent-kept  "grep -rqx 'my edit' \"$C/backups\""
 check state-emptied      "[ -z \"\$(S)\" ]"

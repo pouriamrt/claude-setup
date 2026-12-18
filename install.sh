@@ -252,6 +252,9 @@ if git -C "$REPO" rev-parse --git-dir > /dev/null 2>&1 && [ "$(git -C "$REPO" co
   run git -C "$REPO" config core.hooksPath .githooks && note "enabled leak-scan pre-commit hook in the repo"
 fi
 prereqs
+if [ -n "$PROFILE" ] && [ ! -f "$C/leak-denylist.txt" ]; then
+  note "leak-denylist.txt is missing: private names will not be blocked in commits"
+fi
 install_stub
 for d in "$REPO"/rules/*/; do link_dir "${d%/}" "$C/rules/$(basename "$d")"; done
 link_dir "$REPO/hooks" "$C/hooks/shared"
@@ -279,3 +282,4 @@ if [ ${#failures[@]} -gt 0 ]; then
   exit 1
 fi
 echo "claude-setup: done (${#summary[@]} change(s) or notes). Restart Claude Code to load them."
+if [ -f "$LISTS/logins.txt" ] && [ $DRY -eq 0 ]; then echo; cat "$LISTS/logins.txt"; fi
