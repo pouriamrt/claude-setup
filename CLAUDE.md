@@ -1,7 +1,7 @@
 # Global Instructions
 
 > Preferences + overrides. Auto-loads with `rules/common/{engineering,agent-orchestration,tools,models}.md` — **point at them, don't restate**. `rules/{python,typescript,cpp}/<lang>.md` are `paths:`-scoped. Bare `*.md` below = `rules/common/`.
-> **Platform** Windows 11 + Git Bash: forward slashes, `\` breaks tools.
+> **Platform** On Windows: Git Bash, forward slashes; `\` breaks tools.
 > Installed from the `claude-setup` repo. Machine-specific and personal instructions live in `~/.claude/CLAUDE.personal.md`, imported at the end of this file.
 
 ## Core Principles
@@ -27,7 +27,7 @@
 - **Python 3.14+** — `uv init --python 3.14` · `uv add <pkg>` · `ruff check . [--fix]` · `ruff format .` · `uv run {ty check,pytest,bandit -r .,radon cc . -a,<script>}`; in projects always `uv run`, never bare `python` (global scripts under `~/.claude` excepted). `httpx`+`hishel` (cached) over `requests` · `tqdm` long ops.
 - **TS/JS** (`bun` runtime+test, `node` 22+ fallback, `pnpm` workspaces) — `pnpm init` · `pnpm add <pkg>` · `pnpm eslint .` · `pnpm prettier --write .` · `tsc --noEmit --strict` · `bun test` (`pnpm vitest` in workspaces) · `bun <script.ts>` (or `pnpm tsx`) · `pnpm audit`
 - **SQL** `sqlfluff` — never hand-lint/format. `lint <path> --dialect postgres` · `fix` (rewrites in place — lint first) · `format` (layout only). **No default dialect**: bare `lint` errors; pass `--dialect` or commit `.sqlfluff` (`dialect = postgres`, `templater = jinja`/`dbt`). SQL inside Python/TS: lint the extracted string, not the host file.
-- Plus `git`/`gh`; `winpty` for some interactive tools.
+- Plus `git`/`gh`; on Windows, `winpty` for some interactive tools.
 - **Getting a tool**, stop at first rung: `uvx <tool>` (one-off) → `uv add --dev` (project/CI) → `uv tool install` (global PATH) → `uv pip install` when `uv tool` refuses. Never plain `pip`. `uv run <tool>` finds it only as a project dev-dep or on PATH, else fails `program not found` — install `ty` with `uv tool install ty`; add `bandit`/`radon` as dev-deps. `uv pip install` outside a venv errors `No virtual environment found` → `--system` or `uv venv` first.
 
 ## Documentation

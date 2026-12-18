@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Installer test: fresh HOME (with a space), offline mode, run twice, pre-seeded user files.
 set -u
+unset TMPDIR  # Git Bash can spell /tmp two ways, and install.sh compares paths
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 fail=0
 ok()   { echo "ok   [$1]"; }

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Profile test: throwaway HOME (with a space), stand-ins for every network tool, a copy of the repo with its own lists.
 set -u
+unset TMPDIR  # Git Bash can spell /tmp two ways, and install.sh compares paths
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 fail=0
 ok()   { echo "ok   [$1]"; }
@@ -181,5 +182,23 @@ run || bad "post-install exit"
 check post-install-ran     "[ $(seen '^post-install ran') -eq 1 ]"
 echo nothing-matches > "$T/fail"; run; rc=$?
 check post-install-fails   "[ $rc -eq 1 ] && grep -q 'FAILED: post-install' '$T/run.log'"
+
+# --- instructions and settings
+new_home; hooks() { grep -cF -- "$1" "$C/settings.json"; }
+mkdir -p "$C"; printf '{"hooks": {"UserPromptSubmit": [{"hooks": [{"type": "command", "command": "codegraph prompt-hook"}]}]}}' > "$C/settings.json"
+run --offline
+check no-profile-two-line-stub "[ \$(wc -l < \"$C/CLAUDE.md\") -eq 2 ]"
+check no-profile-hooks         "[ $(hooks 'codegraph prompt-hook') -eq 1 ] && [ $(hooks codegraph-ensure.sh) -eq 0 ]"
+run --profile ai-pc --offline; stub_backups=$(find "$C/backups" -name CLAUDE.md | wc -l); run --offline
+check profile-stub         "[ \$(wc -l < \"$C/CLAUDE.md\") -eq 3 ] && tail -1 \"$C/CLAUDE.md\" | grep -q '^@.*/profiles/ai-pc/CLAUDE.md$'"
+check profile-stub-stable  "[ \$(find \"$C/backups\" -name CLAUDE.md | wc -l) -eq $stub_backups ]"
+check profile-hooks-once   "[ $(hooks 'codegraph prompt-hook') -eq 1 ] && [ $(hooks codegraph-ensure.sh) -eq 1 ] && [ $(hooks simplify-gate-reset.sh) -eq 1 ]"
+
+# --- a machine whose only Python is called python3
+new_home; mkdir -p "$T/py3"; real_python=$(command -v python || command -v python3)
+printf '#!/usr/bin/env bash\nexec "%s" "$@"\n' "$real_python" > "$T/py3/python3"; chmod +x "$T/py3/python3"
+system_only="$T/py3:/usr/bin:/bin$(p=$(command -v powershell.exe) && printf ':%s' "$(dirname "$p")")"
+PATH="$system_only" HOME="$H" USERPROFILE="$(wp "$H")" bash "$R/install.sh" --offline > "$T/run.log" 2>&1
+check python3-is-enough "grep -q statusline-command \"$C/settings.json\""
 
 exit $fail

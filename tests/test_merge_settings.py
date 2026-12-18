@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
-from merge_settings import merge  # noqa: E402
+from merge_settings import combine, merge  # noqa: E402
 
 SCRIPT = ROOT / "scripts" / "merge_settings.py"
 OWNED = "bash ~/.claude/hooks/shared/simplify-gate.sh"
@@ -123,6 +123,40 @@ class CliTests(unittest.TestCase):
         self.target.write_text("{}", encoding="utf-8")
         self.assertEqual(self.run_cli("--dry-run").returncode, 0)
         self.assertEqual(self.target.read_text(encoding="utf-8"), "{}")
+
+
+class CombineTests(unittest.TestCase):
+    EXTRA = {
+        "outputStyle": "Plain",
+        "env": {"B": "2"},
+        "hooks": {"Stop": [group("bash ~/.claude/hooks/shared/more.sh")], "SessionStart": [group("tool hook")]},
+    }
+
+    def test_extra_is_added_to_the_base(self):
+        out = combine(BASE, self.EXTRA)
+        self.assertEqual(out["outputStyle"], "Plain")
+        self.assertEqual(out["env"], {"A": "1", "B": "2"})
+        self.assertEqual(out["permissions"], BASE["permissions"])
+        self.assertEqual(cmds(out, "Stop"), [OWNED, "bash ~/.claude/hooks/shared/more.sh"])
+        self.assertEqual(cmds(out, "SessionStart"), ["tool hook"])
+
+    def test_inputs_not_mutated(self):
+        before = json.dumps([BASE, self.EXTRA])
+        combine(BASE, self.EXTRA)["hooks"]["Stop"].clear()
+        self.assertEqual(json.dumps([BASE, self.EXTRA]), before)
+
+    def test_command_line_twice_keeps_each_hook_once(self):
+        with tempfile.TemporaryDirectory() as d:
+            base, extra, target = (Path(d) / n for n in ("base.json", "extra.json", "settings.json"))
+            base.write_text(json.dumps(BASE))
+            extra.write_text(json.dumps(self.EXTRA))
+            target.write_text(json.dumps({"hooks": {"Stop": [group(PERSONAL)]}}))
+            args = [sys.executable, str(SCRIPT), "--base", str(base), "--extra", str(extra), "--target", str(target)]
+            for _ in range(2):
+                subprocess.run([*args, "--legacy-hook-pattern", "^tool hook$"], check=True, capture_output=True)
+            out = json.loads(target.read_text())
+        self.assertEqual(cmds(out, "Stop"), [PERSONAL, OWNED, "bash ~/.claude/hooks/shared/more.sh"])
+        self.assertEqual(cmds(out, "SessionStart"), ["tool hook"])
 
 
 if __name__ == "__main__":
