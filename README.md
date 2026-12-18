@@ -64,7 +64,7 @@ The installer checks for these and tells you what is missing; it skips the steps
 
 The profile is remembered, so later runs are `git pull && bash install.sh`.
 
-`bootstrap.sh` took about 5 minutes and 16 GB in a test system on a fast connection. ROCm, Vulkan and the memory tuning have **not yet been run on a real AMD GPU**: the test system had none.
+In a fresh Ubuntu 26.04 under WSL, on a fast connection, `bootstrap.sh` took 7 minutes and 16 GB, and `install.sh` took 4 minutes. ROCm, Vulkan and the memory tuning have **not yet been run on a real AMD GPU**: the test system had none.
 
 ### Add or remove something
 
