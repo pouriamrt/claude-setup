@@ -1,1 +1,3 @@
-none
+# MCP servers. Format: <name> <command> [arguments]
+codegraph codegraph serve --mcp
+chrome-devtools npx -y chrome-devtools-mcp@latest

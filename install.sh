@@ -110,6 +110,7 @@ import_path() { # path for an @import line: ~/-relative when under HOME; spaces 
 install_stub() {
   local want
   want=$(printf '%s\n@%s/CLAUDE.md\n' "$STUB_MARK" "$(import_path "$REPO")")
+  [ -z "$PROFILE" ] || want+=$'\n'"@$(import_path "$LISTS")/CLAUDE.md"
   if [ -f "$C/CLAUDE.md" ] && [ "$(cat "$C/CLAUDE.md")" = "$want" ]; then return 0; fi
   [ -f "$C/CLAUDE.md" ] && backup "$C/CLAUDE.md"   # user text or a hand-edited stub
   [ $DRY -eq 1 ] || printf '%s\n' "$want" > "$C/CLAUDE.md"
@@ -123,8 +124,12 @@ install_stub() {
 }
 
 PY=""
-find_python() { local t; for t in python py; do command -v $t >/dev/null && { PY=$t; break; }; done; }
+find_python() { local t; for t in python py python3; do command -v $t >/dev/null && { PY=$t; break; }; done; }
 prereqs() {
+  if [ "$(uname -s)" = Linux ]; then
+    for t in python git npx jq uv; do command -v $t >/dev/null || note "missing: $t -> bash bootstrap.sh"; done
+    return
+  fi
   [ -n "$PY" ] || note "missing: python -> install Python 3 (settings merge and prose-gate need it)"
   command -v git >/dev/null || note "missing: git -> winget install Git.Git"
   command -v npx >/dev/null || note "missing: node/npx -> install Node 22+ (third-party skills need it)"
@@ -136,6 +141,8 @@ merge_settings() {
   [ -n "$PY" ] || { note "skipped settings merge (no python)"; return; }
   local args=(--base "$(winpath "$REPO/settings.base.json")" --target "$(winpath "$C/settings.json")"
               --legacy-hook-pattern "$LEGACY")
+  # The prompt hook runs `codegraph` itself, so only a profile that ships it may claim that entry.
+  [ -z "$PROFILE" ] || args+=(--extra "$(winpath "$LISTS/settings.json")" --legacy-hook-pattern '^codegraph prompt-hook$')
   [ $DRY -eq 1 ] && args+=(--dry-run)
   local out; out=$("$PY" "$REPO/scripts/merge_settings.py" "${args[@]}" 2>&1)
   local rc=$?
@@ -245,6 +252,9 @@ if git -C "$REPO" rev-parse --git-dir > /dev/null 2>&1 && [ "$(git -C "$REPO" co
   run git -C "$REPO" config core.hooksPath .githooks && note "enabled leak-scan pre-commit hook in the repo"
 fi
 prereqs
+if [ -n "$PROFILE" ] && [ ! -f "$C/leak-denylist.txt" ]; then
+  note "leak-denylist.txt is missing: private names will not be blocked in commits"
+fi
 install_stub
 for d in "$REPO"/rules/*/; do link_dir "${d%/}" "$C/rules/$(basename "$d")"; done
 link_dir "$REPO/hooks" "$C/hooks/shared"
@@ -272,3 +282,4 @@ if [ ${#failures[@]} -gt 0 ]; then
   exit 1
 fi
 echo "claude-setup: done (${#summary[@]} change(s) or notes). Restart Claude Code to load them."
+if [ -f "$LISTS/logins.txt" ] && [ $DRY -eq 0 ]; then echo; cat "$LISTS/logins.txt"; fi
