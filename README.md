@@ -97,7 +97,7 @@ Plugins and connectors from your claude.ai account arrive when you log in. Turn 
 - Merges `settings.base.json` into `~/.claude/settings.json`. Keys in the base file win; every other key, including your own hooks, plugins and model choice, is left alone. A timestamped backup is written before any change.
 - Installs third-party skills, agents and commands from their upstream repos (see below). Skills you already have are skipped unless you pass `--update`.
 
-Without a profile, nothing is deleted. With one, an item whose line you deleted is uninstalled; agents and commands you edited are kept as a backup. Anything the installer replaces goes to `~/.claude/backups/claude-setup-<timestamp>/`.
+Without a profile, nothing is deleted. With one, an item whose line you deleted is uninstalled, and skills, edited agents and edited commands are copied to the backup folder first. Anything the installer replaces goes to `~/.claude/backups/claude-setup-<timestamp>/`.
 
 ## What's included
 
@@ -147,6 +147,8 @@ Personal hooks can sit in `~/.claude/hooks/` next to `shared/`, with their entri
 | git | `base` | Version control | Ubuntu | `sudo apt upgrade` |
 | curl | `base` | Downloads | Ubuntu | `sudo apt upgrade` |
 | jq | `base` | Reads JSON; the status line needs it | Ubuntu | `sudo apt upgrade` |
+| ripgrep | `base` | Searches text in files | Ubuntu | `sudo apt upgrade` |
+| tree | `base` | Prints folder layouts | Ubuntu | `sudo apt upgrade` |
 | unzip | `base` | Unpacks the Bun and AWS installers | Ubuntu | `sudo apt upgrade` |
 | ssh | `base` | SSH client and rsync, for remote machines | Ubuntu | `sudo apt upgrade` |
 | libatomic1 | `base` | Library that Node and ROCm need | Ubuntu | `sudo apt upgrade` |

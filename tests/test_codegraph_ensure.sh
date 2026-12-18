@@ -13,6 +13,7 @@ run() { : > "$T/seen"; (cd "$1" && echo '{}' | HOME="$T/h" GIT_CEILING_DIRECTORI
 run "$T/h/repo"; check indexes-a-repo "[ $? -eq 0 ] && [ \"\$(cat '$T/seen')\" = init ]"
 mkdir "$T/h/repo/.codegraph"; touch "$T/h/repo/.codegraph/codegraph.db"
 run "$T/h/repo"; check syncs-an-index "[ \"\$(cat '$T/seen')\" = sync ]"
+run "$T/h/repo"; check index-stays-out-of-git "[ -z \"\$(git -C '$T/h/repo' status --porcelain)\" ] && [ \$(grep -cx '.codegraph/' '$T/h/repo/.git/info/exclude') -eq 1 ]"
 run "$T/h";      check skips-home     "[ $? -eq 0 ] && [ ! -s '$T/seen' ]"
 run "$T/plain";     check skips-non-git  "[ $? -eq 0 ] && [ ! -s '$T/seen' ]"
 exit $fail

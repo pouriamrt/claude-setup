@@ -3,4 +3,5 @@ agents/code-reviewer.md
 agents/python-reviewer.md
 agents/security-reviewer.md
 skills/python-patterns
+skills/python-testing
 skills/backend-patterns

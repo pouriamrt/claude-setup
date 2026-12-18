@@ -109,12 +109,17 @@ post_install() { # optional private step, for tools that bring their own install
 
 drop_link() { if [ -L "$1" ]; then rm "$1"; elif [ -e "$1" ]; then note "kept ${1#"$C"/}: no longer the link this installer made"; fi; }
 
-remove_item() { # remove_item <kind> <name> <detail>
-  local path
+remove_item() { # remove_item <kind> <name> <detail>. An item that is already gone counts as removed.
+  local path have
   case "$1" in
-    plugin) claude plugin uninstall "$2" -s user < /dev/null > /dev/null 2>&1 ;;
-    mcp)    claude mcp remove -s user "$2" < /dev/null > /dev/null 2>&1 ;;
-    skill)  npx -y skills remove "$2" -g -a claude-code -y < /dev/null > /dev/null 2>&1 && ! skill_present "$2" ;;
+    plugin) claude plugin uninstall "$2" -s user < /dev/null > /dev/null 2>&1 \
+              || { have=$(plugin_ids user) && ! grep -qxF "$2" <<< "$have"; } ;;
+    mcp)    claude mcp remove -s user "$2" < /dev/null > /dev/null 2>&1 \
+              || { plugin_ids user > /dev/null && ! claude mcp get "$2" < /dev/null > /dev/null 2>&1; } ;;   # plugin_ids: does claude work at all?
+    skill)
+      path="$C/skills/$2"   # a copy first: the user may have edited it
+      if [ -e "$path" ]; then mkdir -p "$BACKUP/skills" && cp -rL "$path" "$BACKUP/skills/" || return 1; fi
+      npx -y skills remove "$2" -g -a claude-code -y < /dev/null > /dev/null 2>&1; ! skill_present "$2" ;;
     clone|own) drop_link "$C/skills/$2" ;;
     toolskill)   # some tools keep the skill in ~/.agents and link to it: move both, or a re-added line looks installed
       for path in "$C/skills/$(tool_skill "$2")" "$HOME/.agents/skills/$(tool_skill "$2")"; do

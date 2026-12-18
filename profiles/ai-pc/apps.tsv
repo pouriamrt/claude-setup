@@ -4,6 +4,8 @@
 base	git	Version control	Ubuntu	sudo apt upgrade	git --version
 base	curl	Downloads	Ubuntu	sudo apt upgrade	curl --version
 base	jq	Reads JSON; the status line needs it	Ubuntu	sudo apt upgrade	jq --version
+base	ripgrep	Searches text in files	Ubuntu	sudo apt upgrade	rg --version
+base	tree	Prints folder layouts	Ubuntu	sudo apt upgrade	tree --version
 base	unzip	Unpacks the Bun and AWS installers	Ubuntu	sudo apt upgrade	dpkg-query -W -f '${Version}\n' unzip
 base	ssh	SSH client and rsync, for remote machines	Ubuntu	sudo apt upgrade	dpkg -s openssh-client rsync > /dev/null && ssh -V
 base	libatomic1	Library that Node and ROCm need	Ubuntu	sudo apt upgrade	dpkg-query -W -f '${Version}\n' libatomic1
