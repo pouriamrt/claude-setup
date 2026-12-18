@@ -41,11 +41,9 @@ fetch_run() { # fetch_run <url> [NAME=value...]: download a vendor's installer c
 }
 
 APT_READY=0
+apt_update() { sudo apt-get update -qq -o DPkg::Lock::Timeout=600 && APT_READY=1; }
 apt() {
-  if [ $APT_READY -eq 0 ]; then
-    sudo dpkg --configure -a && sudo apt-get update -qq -o DPkg::Lock::Timeout=600 || return 1   # finish an interrupted run first
-    APT_READY=1
-  fi
+  [ $APT_READY -eq 1 ] || apt_update || return 1
   sudo env DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a apt-get install -y -qq -o DPkg::Lock::Timeout=600 "$@"
 }
 
@@ -55,9 +53,11 @@ apt_repo() { # apt_repo <name> <key url> <repo url> <suite> <component>
   grep -q 'BEGIN PGP' "$key" && ext=asc   # apt tells text keys from binary ones by the extension
   sudo install -D -m 0644 "$key" "/etc/apt/keyrings/$1.$ext" &&
     printf 'Types: deb\nURIs: %s\nSuites: %s\nComponents: %s\nArchitectures: amd64\nSigned-By: /etc/apt/keyrings/%s.%s\n' \
-      "$3" "$4" "$5" "$1" "$ext" | sudo tee "/etc/apt/sources.list.d/$1.sources" > /dev/null
+      "$3" "$4" "$5" "$1" "$ext" | sudo tee "/etc/apt/sources.list.d/$1.sources" > /dev/null && apt_update
   local rc=$?
-  rm -f "$key"; APT_READY=0; return $rc
+  rm -f "$key"
+  [ $rc -eq 0 ] || sudo rm -f "/etc/apt/sources.list.d/$1.sources"   # a broken source would fail every later apt call
+  return $rc
 }
 
 github_asset() { # github_asset <owner/repo> <name regex> <file>: newest release that has the file, checksum verified
@@ -87,6 +87,8 @@ gpu_groups() { sudo usermod -aG render,video "$(id -un)"; }
 install_git()           { apt git; }
 install_curl()          { apt curl ca-certificates; }
 install_jq()            { apt jq; }
+install_ripgrep()       { apt ripgrep; }
+install_tree()          { apt tree; }
 install_unzip()         { apt unzip; }
 install_ssh()           { apt openssh-client rsync; }
 install_libatomic1()    { apt libatomic1; }
@@ -184,6 +186,10 @@ if [ $MODE = install ]; then
 fi
 
 installed=0 failed=()
+if [ $MODE = install ]; then   # packages that an interrupted run left half-installed would pass the checks below
+  sudo env DEBIAN_FRONTEND=noninteractive dpkg --configure -a >> "$LOG" 2>&1 < /dev/null ||
+    { failed+=(dpkg); echo "FAILED: dpkg --configure -a (packages left half-installed, see the log)"; }
+fi
 while IFS=$'\t' read -r group name _ _ _ check <&3; do
   [[ $SKIP != *" $group "* ]] || continue
   if bash -c "$check" > /dev/null 2>&1 < /dev/null; then continue; fi

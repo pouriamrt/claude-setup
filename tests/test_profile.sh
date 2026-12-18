@@ -34,9 +34,10 @@ done
 check left-out-on-purpose "! names | grep -E 'caveman|adhd'"
 # What the shared instructions tell Claude to use must be installed, or the profile must name a replacement.
 for n in $(cat "$R"/manifest/{skills,ecc}.txt | tr -d '\r' | grep -vE '^(#|$)' | sed -E 's|^[^ ]+/[^ ]+ ([^ ]+).*|\1|; s|.*/||; s|\.md$||') team-driven-development gloop verify; do
-  grep -qE "\`/?$n\`|\*\*$n\*\*" "$R/CLAUDE.md" "$R"/rules/common/*.md || continue
+  grep -qE "\`/?$n\`|\*\*$n\*\*" "$R/CLAUDE.md" "$R"/rules/*/*.md || continue
   names | grep -qE "(^|[ /])$n([ @.|]|\$)" || grep -q "\`$n\`" "$P/CLAUDE.md" || bad "instructions mention $n, ai-pc does not install it"
 done
+for n in ripgrep tree ast-grep; do cut -f2 "$P/apps.tsv" | grep -qx "$n" || bad "rules/common/tools.md uses $n, bootstrap.sh does not install it"; done
 reset_lists
 
 # Stand-ins log each call to seen.txt and fail when it contains the text in $T/fail.
@@ -68,10 +69,10 @@ case "$1 $2" in
   "plugin list") awk 'BEGIN{printf "["} {printf "%s{\"id\":\"%s\",\"scope\":\"%s\",\"enabled\":true}",(NR>1?",":""),$1,$2} END{print "]"}' "$P" ;;
   "plugin marketplace") [ "$3" = list ] && echo '[{"name":"known"}]' ;;
   "plugin install") echo "$3 user" >> "$P" ;;
-  "plugin uninstall") grep -v "^$3 " "$P" > "$P.new"; mv "$P.new" "$P" ;;
+  "plugin uninstall") grep -q "^$3 " "$P" || exit 1; grep -v "^$3 " "$P" > "$P.new"; mv "$P.new" "$P" ;;
   "mcp add") echo "$5" >> "$M" ;;
   "mcp get") grep -qx "$3" "$M"; exit ;;
-  "mcp remove") grep -vx "$5" "$M" > "$M.new"; mv "$M.new" "$M" ;;
+  "mcp remove") grep -qx "$5" "$M" || exit 1; grep -vx "$5" "$M" > "$M.new"; mv "$M.new" "$M" ;;
 esac; exit 0
 EOS
 
@@ -165,7 +166,7 @@ check check-missing        "grep -q 'MISSING  *skill writer' '$T/run.log'"
 check check-extra          "grep -q 'not on the list  *plugin extra@known' '$T/run.log'"
 check check-synced         "sed -n '/from your claude.ai account/,\$p' '$T/run.log' | grep -q office@synced && ! grep -q 'not on the list.*office' '$T/run.log'"
 
-run; echo "my edit" >> "$C/agents/a.md"
+run; echo "my edit" >> "$C/agents/a.md"; echo "my skill edit" > "$C/skills/writer/SKILL.md"
 reset_lists; echo none > "$P/own.txt"; : > "$T/seen.txt"; before=$(S)
 run --dry-run
 check dry-run-shows-removal   "grep -q 'would remove plugin good@market' '$T/run.log' && grep -q 'would remove ecc agents/a.md' '$T/run.log'"
@@ -180,6 +181,7 @@ check files-removed      "[ -z \"\$(ls \"$C/skills\" \"$C/commands\" \"$C/agents
 check tool-skill-can-return "[ ! -e \"$H/.agents/skills/tool\" ]"
 check link-targets-kept  "[ -f '$R/skills/explain-work/SKILL.md' ] && [ -f \"$H/.agents/skills/cloned/skills/one/SKILL.md\" ]"
 check edited-agent-kept  "grep -rqx 'my edit' \"$C/backups\""
+check edited-skill-kept  "grep -rqx 'my skill edit' \"$C/backups\""
 check state-emptied      "[ -z \"\$(S)\" ]"
 check own-plugin-kept    "grep -q mine@known \"$H/fake-plugins\" && grep -q extra@known \"$H/fake-plugins\""
 
@@ -195,6 +197,15 @@ check failed-removal-kept     "[ $rc -eq 1 ] && S | grep -q good@market"
 check unreadable-list         "[ $rc -eq 1 ] && grep -q 'plugins.txt cannot be read' '$T/run.log' && [ $(seen uninstall) -eq 0 ]"
 rmdir "$P/plugins.txt"; reset_lists; rm "$C/.claude-setup-profile"; : > "$T/seen.txt"; before=$(S); run
 check no-profile-no-claude    "! grep -q '^claude' '$T/seen.txt' && [ \"\$(S)\" = \"$before\" ]"
+
+# removed by hand before its line went: that is a finished removal, not a failure
+full_lists; new_home; run --profile ai-pc
+sed -i '/^good@/d' "$H/fake-plugins"; : > "$H/fake-mcp"; sed -i '/^good@/d' "$P/plugins.txt"; echo none > "$P/mcp.txt"
+echo 'claude plugin list' > "$T/fail"; run
+check unsure-removal-kept     "S | grep -q good@market"
+: > "$T/fail"; run; rc=$?
+check already-gone-forgotten  "[ $rc -eq 0 ] && ! S | grep -qE 'good@market|^mcp'"
+reset_lists
 
 # --- private post-install step
 new_home; mkdir -p "$C/claude-setup.local"
