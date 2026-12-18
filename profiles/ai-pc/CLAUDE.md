@@ -18,3 +18,5 @@ The shared rules name some things this profile leaves out. Use the replacement:
 
 - Agents `planner` and `architect` → the built-in Plan agent.
 - Agents `tdd-guide` and `build-error-resolver` → do it yourself, or the built-in general-purpose agent.
+- Agent `e2e-runner` → the `playwright-cli` skill. Skills `frontend-patterns` and `coding-standards` → `impeccable` for the interface, `common/engineering.md` for the code.
+- For C++, skills `cpp-coding-standards` and `cpp-testing`, agent `cpp-build-resolver` → do it yourself, and check live docs.
