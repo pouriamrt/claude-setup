@@ -60,7 +60,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash -c 'in=$(cat); case \"$in\" in *.md*|*.txt*|*.tex*) printf %s \"$in\" | python ~/.claude/hooks/shared/prose-gate-track.py;; esac'",
+            "command": "in=$(cat); case \"$in\" in *.[mM][dD]\\\"*|*.[mM][dD][xX]\\\"*|*.[tT][xX][tT]\\\"*|*.[tT][eE][xX]\\\"*) printf %s \"$in\" | python ~/.claude/hooks/shared/prose-gate-track.py;; esac",
             "timeout": 5
           }
         ]
@@ -80,7 +80,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash -c 'in=$(cat); if ls /tmp/claude-prose-gate-*.txt >/dev/null 2>&1; then printf %s \"$in\" | python ~/.claude/hooks/shared/prose-gate.py; else echo {}; fi'",
+            "command": "in=$(cat); s=${in#*\\\"session_id\\\":*\\\"}; s=${s%%\\\"*}; if [ -f \"${TMPDIR:-${TEMP:-/tmp}}/claude-prose-gate-$s.txt\" ]; then printf %s \"$in\" | python ~/.claude/hooks/shared/prose-gate.py; else echo {}; fi",
             "timeout": 25
           }
         ]

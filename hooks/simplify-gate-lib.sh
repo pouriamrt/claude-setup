@@ -1,51 +1,57 @@
 #!/usr/bin/env bash
-# Shared helpers for simplify-gate hooks.
-# Source this file; callers use the functions below.
-# No `set` directives here — inherits caller's shell options.
+# Shared helpers for simplify-gate hooks. Source this file.
+# No `set` directives here: inherits the caller's shell options.
+#
+# Results come back in variables, not on stdout: every $(...) forks, and a fork
+# costs 30-75 ms on Windows Git Bash. These hooks run on every prompt and every stop.
 
-# Windows-safe repo identifier derived from repo root path.
-# Example: "C:/Users/<you>/myrepo" -> "C-Users-<you>-myrepo"
-simplify_gate_repo_key() {
-  git rev-parse --show-toplevel 2>/dev/null | tr '/' '-' | tr ':' '-' | sed 's/^-//'
+# Sets: head, baseline_file, acked_file, rearm_sentinel. Returns 1 outside a git work tree.
+# `head` is empty in a repo without commits.
+simplify_gate_load() {
+  local out top prefix repo_key
+  out=$(git rev-parse --show-toplevel HEAD 2>/dev/null) || true
+  [[ -n "$out" ]] || return 1
+  top=${out%%$'\n'*}
+  head=${out#*$'\n'}
+  [[ "$head" =~ ^[0-9a-f]{40,64}$ ]] || head=""
+
+  # Windows-safe repo key, e.g. "C:/code/myrepo" -> "C--code-myrepo"
+  repo_key=${top//[\/:]/-}
+  repo_key=${repo_key#-}
+  prefix="${TEMP:-${TMPDIR:-/tmp}}/claude"
+  baseline_file="${prefix}-baseline-${repo_key}"
+  acked_file="${prefix}-acked-${repo_key}"
+  rearm_sentinel="${prefix}-rearm-pending-${repo_key}"
 }
 
-# Print the hook state tmpdir (respects $TEMP then $TMPDIR then /tmp).
-simplify_gate_tmpdir() {
-  printf '%s' "${TEMP:-${TMPDIR:-/tmp}}"
+# Adds the insertions + deletions of `git diff "$@"` to `total`. Binary files count as 0.
+simplify_gate_add_diff() {
+  local stat
+  stat=$(LC_ALL=C git diff --shortstat "$@" 2>/dev/null) || true
+  if [[ "$stat" =~ ([0-9]+)\ insertion ]]; then total=$((total + BASH_REMATCH[1])); fi
+  if [[ "$stat" =~ ([0-9]+)\ deletion ]]; then total=$((total + BASH_REMATCH[1])); fi
 }
 
-# Compute total session churn: committed-since-baseline + uncommitted tracked
-# changes. Metric: insertions + deletions reported by git numstat.
+# Sets `total`: session churn, committed since the baseline plus uncommitted tracked changes.
 #
-# Untracked files are intentionally excluded — counting them required a
-# per-file `wc -l` shell-out which was slow on Windows Git Bash and could
-# blow short hook timeouts. To include a brand-new file, run `git add -N`
-# (intent-to-add) so it shows up in `git diff --numstat HEAD`.
-#
-# Binary files appear as `-` in numstat; the awk guard skips them.
-#
-# Args:
-#   $1 — path to the baseline SHA file (contents used as git rev for diff)
-#
-# Prints a single integer to stdout.
+# Untracked files are intentionally excluded. To include a brand-new file, run
+# `git add -N` (intent-to-add) so it shows up in `git diff HEAD`.
 simplify_gate_total() {
-  local baseline_file="$1"
   local baseline=""
-  if [[ -f "$baseline_file" ]]; then
-    baseline=$(cat "$baseline_file")
+  total=0
+  [[ -n "$head" ]] || return 0
+  # `read` fails on a file without a trailing newline but still fills the variable.
+  if [[ -f "$baseline_file" ]]; then read -r baseline < "$baseline_file" || true; fi
+  if [[ -n "$baseline" && "$baseline" != "$head" ]]; then
+    simplify_gate_add_diff "$baseline" HEAD
   fi
+  simplify_gate_add_diff HEAD
+}
 
-  local committed=0
-  if [[ -n "$baseline" ]] && git rev-parse "$baseline" >/dev/null 2>&1; then
-    committed=$(git diff --numstat "$baseline" HEAD 2>/dev/null \
-      | awk '$1 != "-" {ins+=$1; del+=$2} END {print ins+del+0}')
-  fi
-
-  local uncommitted=0
-  if git rev-parse HEAD >/dev/null 2>&1; then
-    uncommitted=$(git diff --numstat HEAD 2>/dev/null \
-      | awk '$1 != "-" {ins+=$1; del+=$2} END {print ins+del+0}')
-  fi
-
-  printf '%s' $((committed + uncommitted))
+# Sets `effective`: churn not yet acknowledged by a review.
+simplify_gate_effective() {
+  local acked=0
+  if [[ -f "$acked_file" ]]; then read -r acked < "$acked_file" || true; fi
+  simplify_gate_total
+  effective=$((total - ${acked:-0}))
 }

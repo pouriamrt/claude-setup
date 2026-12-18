@@ -1,19 +1,25 @@
 #!/usr/bin/env bash
 # UserPromptSubmit hook: at most once per INTERVAL per project, remind Claude
 # to update its persistent project memory. Silent (no output) otherwise.
+# Bash builtins only on the silent path: it runs on every prompt, and process
+# starts are slow on Windows.
 INTERVAL="${MEMORY_REMINDER_INTERVAL:-1800}"  # seconds, default 30 min
 
-input=$(cat)
-cwd=$(printf '%s' "$input" | jq -r '.cwd // "unknown"' 2>/dev/null) || cwd="unknown"
-key=$(printf '%s' "$cwd" | tr -c 'A-Za-z0-9' '-')
+# `read`, not cat (a process) or $(</dev/stdin) (fails on Windows when a native program owns the pipe).
+IFS= read -r -d '' input || true
+key="unknown"
+cwd_re='"cwd"[[:space:]]*:[[:space:]]*"([^"]+)"'
+[[ "$input" =~ $cwd_re ]] && key=${BASH_REMATCH[1]//\\\\/-}  # JSON doubles backslashes
+key=${key//[^A-Za-z0-9]/-}
 
 state_dir="$HOME/.claude/hooks/.memory-reminder"
-mkdir -p "$state_dir"
+[ -d "$state_dir" ] || mkdir -p "$state_dir"
 stamp="$state_dir/$key"
 
-now=$(date +%s)
+now=${EPOCHSECONDS:-$(date +%s)}  # EPOCHSECONDS needs bash 5; macOS ships 3.2
 last=0
-[ -f "$stamp" ] && last=$(cat "$stamp" 2>/dev/null || echo 0)
+[ -f "$stamp" ] && read -r last < "$stamp"
+[[ "$last" =~ ^[0-9]+$ ]] || last=0
 
 if [ $((now - last)) -ge "$INTERVAL" ]; then
   echo "$now" > "$stamp"

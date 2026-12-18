@@ -29,8 +29,7 @@ def silent() -> None:
 
 
 def reap_stale_state(now: float) -> None:
-    """Drop state files from dead sessions; the bash pre-gate in settings.json
-    launches Python whenever ANY state file exists, so orphans cost every turn."""
+    """Drop state files left by sessions that ended before their Stop hook ran."""
     for orphan in Path(tempfile.gettempdir()).glob("claude-prose-gate-*.txt"):
         try:
             if now - orphan.stat().st_mtime > STALE_SECONDS:

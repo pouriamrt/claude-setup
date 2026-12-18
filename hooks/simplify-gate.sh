@@ -7,8 +7,7 @@
 
 set -euo pipefail
 
-input=$(cat)        # Drain stdin; payload unused but protocol requires read.
-: "$input"
+IFS= read -r -d '' _ || true  # Drain stdin; payload unused but protocol requires read.
 THRESHOLD=20
 
 work_dir="${CLAUDE_WORKING_DIRECTORY:-${PWD:-}}"
@@ -16,39 +15,25 @@ if [[ -n "${work_dir:-}" ]] && [[ -d "$work_dir" ]]; then
   cd "$work_dir"
 fi
 
-if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+# shellcheck disable=SC1091
+source "${BASH_SOURCE[0]%/*}/simplify-gate-lib.sh"
+if ! simplify_gate_load; then
   echo '{}'
   exit 0
 fi
-
-# shellcheck disable=SC1091
-source "$(dirname "$0")/simplify-gate-lib.sh"
-
-repo_key=$(simplify_gate_repo_key)
-tmpdir=$(simplify_gate_tmpdir)
-
-baseline_file="${tmpdir}/claude-baseline-${repo_key}"
-acked_file="${tmpdir}/claude-acked-${repo_key}"
-rearm_sentinel="${tmpdir}/claude-rearm-pending-${repo_key}"
 
 # If the most recent UserPromptSubmit flagged a /simplify or /review, ack the
 # *post-command* total now and stay silent this turn. This is the trailing-edge
 # half of the re-arm: the leading edge only records intent.
 if [[ -f "$rearm_sentinel" ]]; then
-  simplify_gate_total "$baseline_file" > "$acked_file"
+  simplify_gate_total
+  printf '%s' "$total" > "$acked_file"
   rm -f "$rearm_sentinel"
   echo '{}'
   exit 0
 fi
 
-acked=0
-if [[ -f "$acked_file" ]]; then
-  acked=$(cat "$acked_file")
-fi
-
-total=$(simplify_gate_total "$baseline_file")
-effective=$((total - acked))
-
+simplify_gate_effective
 if [[ "$effective" -lt "$THRESHOLD" ]]; then
   echo '{}'
   exit 0
