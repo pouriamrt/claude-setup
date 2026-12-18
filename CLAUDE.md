@@ -1,6 +1,6 @@
 # Global Instructions
 
-> Preferences + overrides. Auto-loads with `rules/common/{engineering,agent-orchestration,tools,models}.md` — **point at them, don't restate**. `rules/{python,typescript,golang,cpp}/<lang>.md` are `paths:`-scoped. Bare `*.md` below = `rules/common/`.
+> Preferences + overrides. Auto-loads with `rules/common/{engineering,agent-orchestration,tools,models}.md` — **point at them, don't restate**. `rules/{python,typescript,cpp}/<lang>.md` are `paths:`-scoped. Bare `*.md` below = `rules/common/`.
 > **Platform** Windows 11 + Git Bash: forward slashes, `\` breaks tools.
 > Installed from the `claude-setup` repo. Machine-specific and personal instructions live in `~/.claude/CLAUDE.personal.md`, imported at the end of this file.
 
