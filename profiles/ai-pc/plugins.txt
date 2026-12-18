@@ -1,0 +1,14 @@
+# Claude Code plugins. Format: <plugin>@<marketplace> <owner/repo of the marketplace> [off]
+# Adding a line installs it on the next run; deleting a line uninstalls it. `off` installs it disabled.
+superpowers@claude-plugins-official anthropics/claude-plugins-official
+context7@claude-plugins-official anthropics/claude-plugins-official
+pyright-lsp@claude-plugins-official anthropics/claude-plugins-official
+typescript-lsp@claude-plugins-official anthropics/claude-plugins-official
+frontend-design@claude-plugins-official anthropics/claude-plugins-official
+claude-md-management@claude-plugins-official anthropics/claude-plugins-official
+ponytail@ponytail DietrichGebert/ponytail
+watch@claude-video bradautomates/claude-video
+codex@openai-codex openai/codex-plugin-cc
+last30days@last30days-skill mvanhorn/last30days-skill
+visual-explainer@visual-explainer-marketplace nicobailon/visual-explainer
+langchain-skills@langchain-skills langchain-ai/langchain-skills

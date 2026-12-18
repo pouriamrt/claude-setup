@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Install claude-setup into ~/.claude. Safe to re-run; re-run after `git pull` to update.
-# Usage: bash install.sh [--dry-run] [--check] [--update] [--offline]
+# Usage: bash install.sh [--profile <name>] [--dry-run] [--check] [--update] [--offline]
 #   --dry-run  print what would change        --check    report drift, change nothing
 #   --update   reinstall third-party skills   --offline  skip all network installs
+#   --profile  use the lists in profiles/<name>/ instead of manifest/; remembered for later runs
 set -u
 
 REPO=$(cd "$(dirname "$0")" && pwd)
@@ -13,13 +14,17 @@ OWNED="$C/.claude-setup-owned"
 STUB_MARK="<!-- claude-setup stub: managed by install.sh -->"
 LEGACY='\.claude/hooks/(simplify-gate|simplify-gate-reset|simplify-rearm|memory-reminder|prose-gate|prose-gate-track)\.(sh|py)'
 
-DRY=0 CHECK=0 UPDATE=0 OFFLINE=0
-for a in "$@"; do
-  case "$a" in
+DRY=0 CHECK=0 UPDATE=0 OFFLINE=0 WANT_PROFILE=""
+while [ $# -gt 0 ]; do
+  case "$1" in
     --dry-run) DRY=1 ;; --check) CHECK=1 ;; --update) UPDATE=1 ;; --offline) OFFLINE=1 ;;
+    --profile|--profile=*)
+      if [ "$1" = --profile ]; then shift; WANT_PROFILE=${1:-}; else WANT_PROFILE=${1#*=}; fi
+      [ -n "$WANT_PROFILE" ] || { echo "--profile needs a name" >&2; exit 64; } ;;
     -h|--help) sed -n '2,6p' "$0"; exit 0 ;;
-    *) echo "unknown option: $a" >&2; exit 64 ;;
+    *) echo "unknown option: $1" >&2; exit 64 ;;
   esac
+  shift
 done
 
 is_windows() { case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) return 0 ;; esac; return 1; }
@@ -38,6 +43,9 @@ if is_windows && [ -n "${USERPROFILE:-}" ] && [ "$(real "$(cygpath -u "$USERPROF
   exit 2
 fi
 is_windows && export USERPROFILE="$(winpath "$HOME")"
+
+. "$REPO/scripts/profile-lib.sh"
+resolve_profile "$WANT_PROFILE"
 
 summary=() failures=()
 note() { summary+=("$1"); echo "  $1"; }
@@ -76,19 +84,21 @@ link_dir() { # link_dir <repo-src> <dst>: directory junction (Windows) or symlin
 
 copy_owned() { # copy_owned <rel-path>: repo file -> ~/.claude, recorded as installer-owned
   local rel=$1 src="$REPO/$1" dst="$C/$1"
+  [ -f "$src" ] || { fail "$rel is not in this repo"; return 1; }
   if [ -f "$dst" ] && cmp -s "$src" "$dst"; then :
   else
     [ -f "$dst" ] && backup "$dst"   # local edits or a foreign file: keep a copy
     run mkdir -p "$(dirname "$dst")"
     run cp "$src" "$dst"
     note "copied $rel"
+    [[ $rel != commands/* ]] || [ $DRY -eq 1 ] || record command "$(basename "$rel" .md)" "$(fingerprint "$dst")"
   fi
   [ $DRY -eq 1 ] || grep -qx "$rel" "$OWNED" 2>/dev/null || echo "$rel" >> "$OWNED"
 }
 
 own_files() { # repo files copied (not linked) into ~/.claude
   echo statusline-command.sh
-  (cd "$REPO" && ls commands/*.md | grep -v NOTICE.md)
+  own_names command | sed 's|.*|commands/&.md|'
 }
 
 import_path() { # path for an @import line: ~/-relative when under HOME; spaces escaped as "\ "
@@ -100,6 +110,7 @@ import_path() { # path for an @import line: ~/-relative when under HOME; spaces 
 install_stub() {
   local want
   want=$(printf '%s\n@%s/CLAUDE.md\n' "$STUB_MARK" "$(import_path "$REPO")")
+  [ -z "$PROFILE" ] || want+=$'\n'"@$(import_path "$LISTS")/CLAUDE.md"
   if [ -f "$C/CLAUDE.md" ] && [ "$(cat "$C/CLAUDE.md")" = "$want" ]; then return 0; fi
   [ -f "$C/CLAUDE.md" ] && backup "$C/CLAUDE.md"   # user text or a hand-edited stub
   [ $DRY -eq 1 ] || printf '%s\n' "$want" > "$C/CLAUDE.md"
@@ -113,9 +124,12 @@ install_stub() {
 }
 
 PY=""
+find_python() { local t; for t in python py python3; do command -v $t >/dev/null && { PY=$t; break; }; done; }
 prereqs() {
-  local t
-  for t in python py; do command -v $t >/dev/null && { PY=$t; break; }; done
+  if [ "$(uname -s)" = Linux ]; then
+    for t in python git npx jq uv; do command -v $t >/dev/null || note "missing: $t -> bash bootstrap.sh"; done
+    return
+  fi
   [ -n "$PY" ] || note "missing: python -> install Python 3 (settings merge and prose-gate need it)"
   command -v git >/dev/null || note "missing: git -> winget install Git.Git"
   command -v npx >/dev/null || note "missing: node/npx -> install Node 22+ (third-party skills need it)"
@@ -127,6 +141,8 @@ merge_settings() {
   [ -n "$PY" ] || { note "skipped settings merge (no python)"; return; }
   local args=(--base "$(winpath "$REPO/settings.base.json")" --target "$(winpath "$C/settings.json")"
               --legacy-hook-pattern "$LEGACY")
+  # The prompt hook runs `codegraph` itself, so only a profile that ships it may claim that entry.
+  [ -z "$PROFILE" ] || args+=(--extra "$(winpath "$LISTS/settings.json")" --legacy-hook-pattern '^codegraph prompt-hook$')
   [ $DRY -eq 1 ] && args+=(--dry-run)
   local out; out=$("$PY" "$REPO/scripts/merge_settings.py" "${args[@]}" 2>&1)
   local rc=$?
@@ -140,21 +156,20 @@ install_skills_manifest() {
   command -v npx >/dev/null || { note "skipped skills.txt (no npx)"; return; }
   local repo skill aliases a present
   while read -r repo skill aliases; do
-    case "$repo" in ''|\#*) continue ;; esac
     present=""; for a in "$skill" $aliases; do skill_present "$a" && present=$a; done
     [ -L "$C/skills/${present:-$skill}" ] && continue   # linked skill: update it at its source
     if [ -n "$present" ] && [ $UPDATE -eq 0 ]; then continue; fi
     if run npx -y skills add "$repo" -s "$skill" -g -a claude-code -y --copy < /dev/null > /dev/null 2>&1; then
       note "skill $skill <- $repo"
+      [ -n "$present" ] || record skill "$skill" "$repo"
     else fail "skill $skill <- $repo (run: npx skills add $repo -s $skill -g -a claude-code)"; fi
-  done < "$REPO/manifest/skills.txt"
+  done < <(list_lines skills.txt)
 }
 
 install_clone_manifest() {
   command -v git >/dev/null || { note "skipped clone.txt (no git)"; return; }
-  local repo dest subs d s
+  local repo dest subs d s link had
   while read -r repo dest subs; do
-    case "$repo" in ''|\#*) continue ;; esac
     d="$HOME/.agents/skills/$dest"
     if [ ! -d "$d/.git" ]; then
       run mkdir -p "$(dirname "$d")"
@@ -163,19 +178,19 @@ install_clone_manifest() {
     elif [ $UPDATE -eq 1 ]; then run git -C "$d" pull -q --ff-only && note "updated $repo"; fi
     for s in $subs; do
       skill_present "$(basename "$s")" && [ ! -L "$C/skills/$(basename "$s")" ] && continue
-      link_dir "$d/$s" "$C/skills/$(basename "$s")"
+      link="$C/skills/$(basename "$s")"; had=0; [ ! -L "$link" ] || had=1
+      link_dir "$d/$s" "$link" && [ $had -eq 0 ] && record clone "$(basename "$s")" "$repo"
     done
-  done < "$REPO/manifest/clone.txt"
+  done < <(list_lines clone.txt)
 }
 
 install_ecc_manifest() {
   command -v git >/dev/null || { note "skipped ecc.txt (no git)"; return; }
   local tmp p need=()
   while read -r p; do
-    case "$p" in ''|\#*) continue ;; esac
     if [ -e "$C/$p" ] && [ $UPDATE -eq 0 ]; then continue; fi
     need+=("$p")
-  done < "$REPO/manifest/ecc.txt"
+  done < <(list_lines ecc.txt)
   [ ${#need[@]} -eq 0 ] && return
   if [ $DRY -eq 1 ]; then echo "  [dry-run] fetch ${#need[@]} ECC files"; return; fi
   tmp=$(mktemp -d)
@@ -188,7 +203,8 @@ install_ecc_manifest() {
     if [ -e "$tmp/ecc/$p" ]; then
       if [ -e "$C/$p" ] && ! diff -rq "$tmp/ecc/$p" "$C/$p" > /dev/null 2>&1; then backup "$C/$p"
       elif [ -e "$C/$p" ]; then continue; fi
-      mkdir -p "$(dirname "$C/$p")"; cp -r "$tmp/ecc/$p" "$C/$p"
+      mkdir -p "$(dirname "$C/$p")"
+      cp -r "$tmp/ecc/$p" "$C/$p" && record ecc "$p" "$(fingerprint "$C/$p")" || fail "copy ECC $p"
     else fail "ECC $p (not upstream)"; fi
   done
   note "ECC: ${#need[@]} item(s) installed"
@@ -196,15 +212,16 @@ install_ecc_manifest() {
 }
 
 install_tools_manifest() {
-  local bin hint cmd
+  local bin hint cmd skill had
   while IFS='|' read -r bin hint cmd; do
-    case "$bin" in ''|\#*) continue ;; esac
     if ! command -v "$bin" >/dev/null; then note "missing: $bin -> $hint"; continue; fi
     [ -n "$cmd" ] || continue
-    local skill=${bin%-cli}; [ "$bin" = playwright-cli ] && skill=playwright-cli
-    if skill_present "$skill" && [ $UPDATE -eq 0 ]; then continue; fi
-    run $cmd < /dev/null > /dev/null 2>&1 && note "skill via $bin" || fail "$cmd"
-  done < "$REPO/manifest/tools.txt"
+    skill=$(tool_skill "$bin"); had=0; ! skill_present "$skill" || had=1
+    if [ $had -eq 1 ] && [ $UPDATE -eq 0 ]; then continue; fi
+    if run $cmd < /dev/null > /dev/null 2>&1; then
+      note "skill via $bin"; [ $had -eq 1 ] || record toolskill "$bin" "$cmd"
+    else fail "$cmd"; fi
+  done < <(list_lines tools.txt)
 }
 
 do_check() {
@@ -221,21 +238,31 @@ do_check() {
     else echo "  ok $rel"; fi
   done < <(own_files)
   grep -qF "$STUB_MARK" "$C/CLAUDE.md" 2>/dev/null && echo "CLAUDE.md: stub ok" || echo "CLAUDE.md: DRIFT (not the claude-setup stub)"
+  [ -z "$PROFILE" ] || check_profile
 }
 
+find_python
 [ $CHECK -eq 1 ] && { do_check; exit 0; }
 
 echo "claude-setup: installing from $REPO into $C"
 mkdir -p "$C"
+save_profile
 # Leak gate for commits made from this clone (local git config is not cloned).
 if git -C "$REPO" rev-parse --git-dir > /dev/null 2>&1 && [ "$(git -C "$REPO" config core.hooksPath)" != .githooks ]; then
   run git -C "$REPO" config core.hooksPath .githooks && note "enabled leak-scan pre-commit hook in the repo"
 fi
 prereqs
+if [ -n "$PROFILE" ] && [ ! -f "$C/leak-denylist.txt" ]; then
+  note "leak-denylist.txt is missing: private names will not be blocked in commits"
+fi
 install_stub
 for d in "$REPO"/rules/*/; do link_dir "${d%/}" "$C/rules/$(basename "$d")"; done
 link_dir "$REPO/hooks" "$C/hooks/shared"
-for d in "$REPO"/skills/*/; do link_dir "${d%/}" "$C/skills/$(basename "$d")"; done
+while read -r s; do
+  [ -d "$REPO/skills/$s" ] || { fail "skills/$s is not in this repo"; continue; }
+  had=0; [ ! -L "$C/skills/$s" ] || had=1
+  link_dir "$REPO/skills/$s" "$C/skills/$s" && [ $had -eq 0 ] && record own "$s" "skills/$s"
+done < <(own_names skill)
 while read -r f; do copy_owned "$f"; done < <(own_files)
 merge_settings
 if [ $OFFLINE -eq 0 ]; then
@@ -243,7 +270,11 @@ if [ $OFFLINE -eq 0 ]; then
   install_clone_manifest
   install_ecc_manifest
   install_tools_manifest
+  install_plugins
+  install_mcp
+  post_install
 fi
+remove_unlisted
 
 echo
 if [ ${#failures[@]} -gt 0 ]; then
@@ -251,3 +282,4 @@ if [ ${#failures[@]} -gt 0 ]; then
   exit 1
 fi
 echo "claude-setup: done (${#summary[@]} change(s) or notes). Restart Claude Code to load them."
+if [ -f "$LISTS/logins.txt" ] && [ $DRY -eq 0 ]; then echo; cat "$LISTS/logins.txt"; fi

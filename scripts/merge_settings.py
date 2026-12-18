@@ -7,7 +7,8 @@ Ownership rules:
   (contains OWNED_MARK) or matches a legacy pattern, then append the base groups.
 - Keys absent from the base are never touched.
 
-Usage: merge_settings.py --base FILE --target FILE [--legacy-hook-pattern RE ...] [--dry-run]
+Usage: merge_settings.py --base FILE [--extra FILE] --target FILE [--legacy-hook-pattern RE ...] [--dry-run]
+--extra (a profile's settings) is added to the base first, so both count as one base.
 Exit 0 on write or no-op, 2 when the target is not valid JSON (nothing written).
 """
 
@@ -43,6 +44,21 @@ def _merge_hooks(base: dict, target: dict, legacy: list[re.Pattern[str]]) -> dic
     return out
 
 
+def combine(base: dict, extra: dict) -> dict:
+    """Return base with extra added: hooks appended per event, env and permissions per sub-key. Inputs are not mutated."""
+    out = copy.deepcopy(base)
+    for key, value in copy.deepcopy(extra).items():
+        if key == "hooks":
+            hooks = out.setdefault("hooks", {})
+            for event, groups in value.items():
+                hooks[event] = hooks.get(event, []) + groups
+        elif key in PER_KEY:
+            out[key] = {**out.get(key, {}), **value}
+        else:
+            out[key] = value
+    return out
+
+
 def merge(base: dict, target: dict, legacy: list[str]) -> dict:
     """Return a new settings dict: target with base-owned keys applied. Inputs are not mutated."""
     patterns = [re.compile(p) for p in legacy]
@@ -60,12 +76,15 @@ def merge(base: dict, target: dict, legacy: list[str]) -> dict:
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description="Merge claude-setup base settings into settings.json.")
     ap.add_argument("--base", type=Path, required=True)
+    ap.add_argument("--extra", type=Path)
     ap.add_argument("--target", type=Path, required=True)
     ap.add_argument("--legacy-hook-pattern", action="append", default=[])
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args(argv)
 
     base = json.loads(a.base.read_text(encoding="utf-8-sig"))
+    if a.extra:
+        base = combine(base, json.loads(a.extra.read_text(encoding="utf-8-sig")))
     target: dict = {}
     if a.target.exists():
         try:

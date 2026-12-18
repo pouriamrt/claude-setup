@@ -1,0 +1,28 @@
+# Third-party skills, installed with: npx skills add <source> -s <skill> -g -a claude-code -y --copy
+# Format: <owner/repo or URL> <skill-name> [other installed dir names that count as present]
+
+# Writing and review
+mattpocock/skills code-review
+mattpocock/skills grilling
+blader/humanizer humanizer
+
+# Work tools
+pouriamrt/outlook-cli outlook-cli
+pouriamrt/ms-teams-cli teams-cli ms-teams-cli
+
+# Design
+pbakaus/impeccable impeccable
+Leonxlnx/taste-skill design-taste-frontend
+tt-a1i/archify archify
+
+# Local AI and GPU
+Orchestra-Research/AI-Research-SKILLs llama-cpp
+Orchestra-Research/AI-Research-SKILLs gguf-quantization
+huggingface/skills hf-cli
+amd/skills rocm-doctor
+# Only needed once: delete this line after Claude has tuned the GPU memory.
+https://github.com/amd/skills/tree/main/staging/apu-memory-tuner apu-memory-tuner
+
+# Data and testing
+supabase/agent-skills supabase-postgres-best-practices
+trailofbits/skills property-based-testing

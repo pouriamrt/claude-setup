@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Installer test: fresh HOME (with a space), offline mode, run twice, pre-seeded user files.
 set -u
+unset TMPDIR  # Git Bash can spell /tmp two ways, and install.sh compares paths
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 fail=0
 ok()   { echo "ok   [$1]"; }
@@ -93,8 +94,8 @@ find "$H2" -type l -exec rm {} + 2>/dev/null; rm -rf "$H2"
 
 # HOME and USERPROFILE pointing at different folders: refuse before touching anything.
 H3=$(mktemp -d "${TMPDIR:-/tmp}/h3.XXXX"); O3=$(mktemp -d "${TMPDIR:-/tmp}/o3.XXXX")
-HOME="$H3" USERPROFILE="$(wp "$O3")" bash "$REPO/install.sh" --offline > "$H3/run.log" 2>&1; rc=$?
-if uname -s | grep -qiE 'mingw|msys|cygwin'; then
+if uname -s | grep -qiE 'mingw|msys|cygwin'; then   # USERPROFILE means nothing elsewhere
+  HOME="$H3" USERPROFILE="$(wp "$O3")" bash "$REPO/install.sh" --offline > "$H3/run.log" 2>&1; rc=$?
   check home-mismatch-stops "[ $rc -ne 0 ] && [ ! -e \"$H3/.claude\" ]"
 fi
 HOME="$H3" USERPROFILE="$(wp "$H3")" CLAUDE_CONFIG_DIR="$O3" bash "$REPO/install.sh" --offline > "$H3/run2.log" 2>&1; rc=$?

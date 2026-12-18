@@ -1,0 +1,5 @@
+# Skills that come with a program from bootstrap.sh. Format: <binary>|<install hint>|<skill install command>
+# Deleting a line removes the skill, not the program.
+officecli|bash bootstrap.sh|officecli skills claude
+playwright-cli|bash bootstrap.sh|playwright-cli install --skills claude --global
+agent-reach|bash bootstrap.sh|agent-reach setup

@@ -1,0 +1,7 @@
+# Files from affaan-m/everything-claude-code (MIT), copied into ~/.claude/<path>.
+agents/code-reviewer.md
+agents/python-reviewer.md
+agents/security-reviewer.md
+skills/python-patterns
+skills/python-testing
+skills/backend-patterns

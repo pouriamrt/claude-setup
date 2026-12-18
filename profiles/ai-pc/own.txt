@@ -1,0 +1,7 @@
+# This repo's own skills and commands to install. Format: skill <name> | command <name>
+skill explain-work
+skill downloading-meeting-transcripts
+skill team-driven-development
+skill video-analyzer
+command gloop
+command verify
