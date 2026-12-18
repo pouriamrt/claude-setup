@@ -1,0 +1,6 @@
+Log in to the ones you use:
+  claude              (then /login, if it does not ask)
+  gh auth login       hf auth login       codex login
+  outlook login       teams login
+  gcloud auth login   aws configure sso
+  GEMINI_API_KEY      add `export GEMINI_API_KEY=...` to ~/.profile (video-analyzer, watch)
