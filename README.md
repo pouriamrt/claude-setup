@@ -2,7 +2,7 @@
 
 My Claude Code configuration, packaged so any machine can install it with one command: global instructions, rules, agents, slash commands, hooks, a status line and a curated set of skills.
 
- Everything here is generic; anything personal stays in local files that never leave the machine.
+Everything here is generic; anything personal stays in local files that never leave the machine.
 
 ## Install
 
