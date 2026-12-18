@@ -19,5 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Fetch the copy scanner that prose-gate calls
+        run: git clone -q --depth 1 https://github.com/NulightJens/humanizer-stack.git ~/.agents/skills/humanizer-stack
       - name: Run every test
         run: bash tests/run_all.sh
