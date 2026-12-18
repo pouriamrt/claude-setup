@@ -22,12 +22,42 @@ reset_lists() { # small made-up lists, so tests do not depend on the real ones
 }
 reset_lists
 
-FAKE="$T/fakebin"; mkdir -p "$FAKE"
-for t in npx git claude; do
-  printf '#!/usr/bin/env bash\necho "%s $*" >> "%s/seen.txt"\n' "$t" "$T" > "$FAKE/$t"; chmod +x "$FAKE/$t"
-done
+# Stand-ins log each call to seen.txt and fail when it contains the text in $T/fail.
+export T; FAKE="$T/fakebin"; mkdir -p "$FAKE"
+fake() { # fake <name>: body on stdin
+  { echo '#!/usr/bin/env bash'
+    echo 'all="$(basename "$0") $*"; echo "$all" >> "$T/seen.txt"'
+    echo '[ -s "$T/fail" ] && [[ $all == *"$(cat "$T/fail")"* ]] && exit 1'
+    cat; } > "$FAKE/$1"; chmod +x "$FAKE/$1"
+}
+fake npx <<'EOS'
+case "$*" in
+  *"skills add"*)    mkdir -p "$HOME/.claude/skills/$6" ;;
+  *"skills remove"*) rm -rf "$HOME/.claude/skills/$4" ;;
+esac
+EOS
+fake git <<'EOS'
+[ "$1" = clone ] || exit 0
+d=${!#}; mkdir -p "$d/.git" "$d/agents" "$d/skills/one" "$d/skills/folder"
+echo "an agent" > "$d/agents/a.md"; echo x > "$d/skills/one/SKILL.md"; echo x > "$d/skills/folder/SKILL.md"
+EOS
+fake tool-cli <<'EOS'
+mkdir -p "$HOME/.claude/skills/tool"
+EOS
+fake claude <<'EOS'
+P="$HOME/fake-plugins" M="$HOME/fake-mcp"; touch "$P" "$M"
+case "$1 $2" in
+  "plugin list") awk 'BEGIN{printf "["} {printf "%s{\"id\":\"%s\",\"scope\":\"%s\",\"enabled\":true}",(NR>1?",":""),$1,$2} END{print "]"}' "$P" ;;
+  "plugin marketplace") [ "$3" = list ] && echo '[{"name":"known"}]' ;;
+  "plugin install") echo "$3 user" >> "$P" ;;
+  "plugin uninstall") grep -v "^$3 " "$P" > "$P.new"; mv "$P.new" "$P" ;;
+  "mcp add") echo "$5" >> "$M" ;;
+  "mcp get") grep -qx "$3" "$M"; exit ;;
+  "mcp remove") grep -vx "$5" "$M" > "$M.new"; mv "$M.new" "$M" ;;
+esac; exit 0
+EOS
 
-new_home() { H=$(mktemp -d "$T/h ome.XXXX"); C="$H/.claude"; : > "$T/seen.txt"; }
+new_home() { H=$(mktemp -d "$T/h ome.XXXX"); C="$H/.claude"; : > "$T/seen.txt"; : > "$T/fail"; }
 run() { PATH="$FAKE:$PATH" HOME="$H" USERPROFILE="$(wp "$H")" bash "$R/install.sh" "$@" > "$T/run.log" 2>&1; }
 links() { find "$C/skills" -mindepth 1 -maxdepth 1 -type l 2>/dev/null | sed 's|.*/||' | sort | tr '\n' ' '; }
 
@@ -73,5 +103,83 @@ check profile-links-video "links | grep -q video-analyzer"
 rm "$C/.claude-setup-profile"; run --offline
 check existing-link-stays "links | grep -q video-analyzer"
 reset_lists
+
+# --- install, record, remove
+S() { cat "$C/.claude-setup-state" 2>/dev/null; }
+seen() { grep -c -- "$1" "$T/seen.txt"; }
+full_lists() {
+  reset_lists
+  printf 'good@market owner/market\nquiet@known owner/known off\nmine@known owner/known\n' > "$P/plugins.txt"
+  echo 'graph graph-bin serve --mcp' > "$P/mcp.txt"
+  echo 'owner/repo writer' > "$P/skills.txt"
+  echo 'owner/clone cloned skills/one' > "$P/clone.txt"
+  printf 'agents/a.md\nskills/folder\n' > "$P/ecc.txt"
+  echo 'tool-cli|see docs|tool-cli skills' > "$P/tools.txt"
+}
+full_lists; new_home; echo "mine@known user" > "$H/fake-plugins"
+run --profile ai-pc || { bad "full run exit"; tail -20 "$T/run.log"; }
+check marketplace-added    "[ $(seen 'plugin marketplace add owner/market') -eq 1 ] && [ $(seen 'marketplace add owner/known') -eq 0 ]"
+check plugin-installed     "[ $(seen 'plugin install good@market -s user') -eq 1 ]"
+check off-plugin-disabled  "[ $(seen 'plugin disable') -eq 1 ] && [ $(seen 'plugin disable quiet@known -s user') -eq 1 ]"
+check mcp-added            "[ $(seen 'mcp add -s user graph -- graph-bin serve --mcp') -eq 1 ]"
+check every-kind-recorded  "[ \"\$(S | cut -f1 | sort -u | tr '\n' ' ')\" = 'clone command ecc mcp own plugin skill toolskill ' ]"
+check own-item-unrecorded  "! S | grep -q mine@known"
+
+state1=$(S); : > "$T/seen.txt"
+run || bad "repeat run exit"
+check repeat-installs-nothing "! grep -E 'install|skills add|clone|mcp add|tool-cli|disable' '$T/seen.txt'"
+check repeat-keeps-state      "[ \"\$(S)\" = \"$state1\" ]"
+
+run --update || bad "update run exit"
+check update-moves-plugins "[ $(seen 'plugin marketplace update') -eq 1 ] && [ $(seen 'plugin update good@market -s user') -eq 1 ] && [ $(seen 'plugin install') -eq 0 ]"
+check update-keeps-state   "[ \"\$(S | sort)\" = \"$(sort <<< "$state1")\" ]"
+
+run --check
+check check-ok             "grep -q 'ok  *plugin good@market' '$T/run.log' && grep -q 'ok  *skill writer' '$T/run.log'"
+echo "extra@known user" >> "$H/fake-plugins"; echo "office@synced synced" >> "$H/fake-plugins"; rm -rf "$C/skills/writer"
+run --check
+check check-missing        "grep -q 'MISSING  *skill writer' '$T/run.log'"
+check check-extra          "grep -q 'not on the list  *plugin extra@known' '$T/run.log'"
+check check-synced         "sed -n '/from your claude.ai account/,\$p' '$T/run.log' | grep -q office@synced && ! grep -q 'not on the list.*office' '$T/run.log'"
+
+run; echo "my edit" >> "$C/agents/a.md"
+reset_lists; echo none > "$P/own.txt"; : > "$T/seen.txt"; before=$(S)
+run --dry-run
+check dry-run-shows-removal   "grep -q 'would remove plugin good@market' '$T/run.log' && grep -q 'would remove ecc agents/a.md' '$T/run.log'"
+check dry-run-removes-nothing "! grep -E 'uninstall|remove' '$T/seen.txt' && [ \"\$(S)\" = \"$before\" ]"
+run --offline
+check offline-no-network-removal "! grep -E 'uninstall|remove' '$T/seen.txt' && S | grep -q good@market"
+run || { bad "removal run exit"; tail "$T/run.log"; }
+check plugin-removed     "[ $(seen 'plugin uninstall good@market -s user') -eq 1 ]"
+check mcp-removed        "[ $(seen 'mcp remove -s user graph') -eq 1 ]"
+check skill-removed      "[ $(seen 'skills remove writer -g -a claude-code -y') -eq 1 ]"
+check files-removed      "[ -z \"\$(ls \"$C/skills\" \"$C/commands\" \"$C/agents\" | grep -v :)\" ]"
+check link-targets-kept  "[ -f '$R/skills/explain-work/SKILL.md' ] && [ -f \"$H/.agents/skills/cloned/skills/one/SKILL.md\" ]"
+check edited-agent-kept  "grep -rqx 'my edit' \"$C/backups\""
+check state-emptied      "[ -z \"\$(S)\" ]"
+check own-plugin-kept    "grep -q mine@known \"$H/fake-plugins\" && grep -q extra@known \"$H/fake-plugins\""
+
+# --- failures
+full_lists; new_home; echo 'plugin install good@market' > "$T/fail"
+run --profile ai-pc; rc=$?
+check failed-install-reported "[ $rc -eq 1 ] && grep -q 'FAILED: plugin good@market' '$T/run.log' && ! S | grep -q good@market"
+: > "$T/fail"; run || bad "retry exit"
+check failed-install-retried  "S | grep -q good@market"
+sed -i '/^good@/d' "$P/plugins.txt"; echo 'plugin uninstall' > "$T/fail"; run; rc=$?
+check failed-removal-kept     "[ $rc -eq 1 ] && S | grep -q good@market"
+: > "$T/fail"; : > "$T/seen.txt"; rm "$P/plugins.txt"; mkdir "$P/plugins.txt"; run; rc=$?
+check unreadable-list         "[ $rc -eq 1 ] && grep -q 'plugins.txt cannot be read' '$T/run.log' && [ $(seen uninstall) -eq 0 ]"
+rmdir "$P/plugins.txt"; reset_lists; rm "$C/.claude-setup-profile"; : > "$T/seen.txt"; before=$(S); run
+check no-profile-no-claude    "! grep -q '^claude' '$T/seen.txt' && [ \"\$(S)\" = \"$before\" ]"
+
+# --- private post-install step
+new_home; mkdir -p "$C/claude-setup.local"
+echo 'echo post-install ran >> "$T/seen.txt"; [ ! -s "$T/fail" ]' > "$C/claude-setup.local/post-install.sh"
+run; run --profile ai-pc --offline; run --profile ai-pc --dry-run
+check post-install-skipped "[ $(seen '^post-install ran') -eq 0 ] && grep -q 'dry-run.*post-install.sh' '$T/run.log'"
+run || bad "post-install exit"
+check post-install-ran     "[ $(seen '^post-install ran') -eq 1 ]"
+echo nothing-matches > "$T/fail"; run; rc=$?
+check post-install-fails   "[ $rc -eq 1 ] && grep -q 'FAILED: post-install' '$T/run.log'"
 
 exit $fail
