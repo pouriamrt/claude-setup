@@ -54,7 +54,7 @@ Nothing is deleted. Anything the installer replaces goes to `~/.claude/backups/c
 | `rules/` | Engineering pipeline, agent orchestration, model choice, code-search routing, per-language rules (Python, TypeScript, Go, C++) |
 | `hooks/` | `simplify-gate` (nudges a simplification pass after 20+ changed lines), `prose-gate` (reminds you to de-AI written prose), `memory-reminder` (nudges saving project knowledge) |
 | `commands/` | `/gloop` for bounded generate-verify-fix workflows, plus a few commands kept from everything-claude-code |
-| `skills/` | `explain-work`, `c4-architecture-deck`, `downloading-meeting-transcripts`, `repomix`, `team-driven-development` (works best with the official superpowers plugin) |
+| `skills/` | `explain-work`, `c4-architecture-deck`, `downloading-meeting-transcripts`, `repomix`, `video-analyzer` (needs `uv` and a `GEMINI_API_KEY`; sends the video to Google), `team-driven-development` (works best with the official superpowers plugin) |
 | `statusline-command.sh` | Model, context use, rate limits and running tasks in the status line |
 | `settings.base.json` | Output style, attribution off, agent teams on, auto permission mode, the hooks above |
 
