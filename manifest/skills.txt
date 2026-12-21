@@ -5,13 +5,9 @@ mattpocock/skills grilling
 mattpocock/skills tdd
 blader/humanizer humanizer
 pbakaus/impeccable impeccable
-shadcn/ui shadcn
 GoogleChrome/modern-web-guidance modern-web-guidance
 Leonxlnx/taste-skill design-taste-frontend
 tt-a1i/archify archify
 pouriamrt/libcst-codemod libcst-codemod
 pouriamrt/outlook-cli outlook-cli
 pouriamrt/ms-teams-cli teams-cli ms-teams-cli
-Orchestra-Research/AI-Research-SKILLs dspy
-Orchestra-Research/AI-Research-SKILLs chroma
-Orchestra-Research/AI-Research-SKILLs faiss

@@ -1,6 +1,6 @@
 # Notice
 
-`docs.md`, `e2e.md`, `eval.md`, `prompt-optimize.md`, `tdd.md` and `verify.md` come from
+`verify.md` comes from
 [affaan-m/everything-claude-code](https://github.com/affaan-m/everything-claude-code), which no longer
 ships them. Used under the MIT License:
 

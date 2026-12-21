@@ -105,22 +105,21 @@ Without a profile, nothing is deleted. With one, an item whose line you deleted 
 |---|---|
 | `CLAUDE.md` | Working style: short answers, action-first layout, smallest complete change, verify before claiming done; Python/TypeScript/SQL toolchain defaults |
 | `rules/` | Engineering pipeline, agent orchestration, model choice, code-search routing, per-language rules (Python, TypeScript, C++) |
-| `hooks/` | `simplify-gate` (nudges a simplification pass after 20+ changed lines), `prose-gate` (reminds you to de-AI written prose), `memory-reminder` (nudges saving project knowledge) |
+| `hooks/` | `simplify-gate` (nudges a simplification pass after 20+ changed lines), `prose-gate` (reminds you to de-AI written prose) |
 | `commands/` | `/gloop` for bounded generate-verify-fix workflows, plus a few commands kept from everything-claude-code |
-| `skills/` | `explain-work`, `c4-architecture-deck`, `downloading-meeting-transcripts`, `repomix`, `team-driven-development` (works best with the official superpowers plugin). `video-analyzer` comes only with a profile: it needs `uv` and a `GEMINI_API_KEY`, and it sends the video to Google |
+| `skills/` | `explain-work`, `downloading-meeting-transcripts`, `team-driven-development` (works best with the official superpowers plugin). `video-analyzer` comes only with a profile: it needs `uv` and a `GEMINI_API_KEY`, and it sends the video to Google |
 | `statusline-command.sh` | Model, context use, rate limits and running tasks in the status line |
 | `profiles/` | The `ai-pc` lists described above |
-| `settings.base.json` | Output style, attribution off, agent teams on, auto permission mode, the hooks above |
+| `settings.base.json` | Attribution off, agent teams on, auto permission mode, the hooks above |
 
 ### Pulled from upstream (not stored here)
 
 Listed in `manifest/`, fetched at install time, credited to their authors:
 
-- **Engineering:** `code-review`, `grilling`, `tdd` ([mattpocock/skills](https://github.com/mattpocock/skills)), `libcst-codemod` ([pouriamrt/libcst-codemod](https://github.com/pouriamrt/libcst-codemod)), and 22 agents, 35 commands and 11 language skills from [affaan-m/everything-claude-code](https://github.com/affaan-m/everything-claude-code)
-- **Frontend:** `impeccable` ([pbakaus/impeccable](https://github.com/pbakaus/impeccable)), `shadcn` ([shadcn/ui](https://github.com/shadcn/ui)), `modern-web-guidance` ([GoogleChrome/modern-web-guidance](https://github.com/GoogleChrome/modern-web-guidance)), `design-taste-frontend` ([Leonxlnx/taste-skill](https://github.com/Leonxlnx/taste-skill))
+- **Engineering:** `code-review`, `grilling`, `tdd` ([mattpocock/skills](https://github.com/mattpocock/skills)), `libcst-codemod` ([pouriamrt/libcst-codemod](https://github.com/pouriamrt/libcst-codemod)), and 13 agents, 15 commands and 8 language skills from [affaan-m/everything-claude-code](https://github.com/affaan-m/everything-claude-code)
+- **Frontend:** `impeccable` ([pbakaus/impeccable](https://github.com/pbakaus/impeccable)), `modern-web-guidance` ([GoogleChrome/modern-web-guidance](https://github.com/GoogleChrome/modern-web-guidance)), `design-taste-frontend` ([Leonxlnx/taste-skill](https://github.com/Leonxlnx/taste-skill))
 - **Diagrams:** `archify` ([tt-a1i/archify](https://github.com/tt-a1i/archify))
 - **Writing:** `humanizer` ([blader/humanizer](https://github.com/blader/humanizer)), `structural-humanizer` ([NulightJens/humanizer-stack](https://github.com/NulightJens/humanizer-stack))
-- **Data and AI:** `dspy`, `chroma`, `faiss` ([Orchestra-Research/AI-Research-SKILLs](https://github.com/Orchestra-Research/AI-Research-SKILLs))
 - **Microsoft 365:** `outlook-cli`, `teams-cli` ([pouriamrt/outlook-cli](https://github.com/pouriamrt/outlook-cli), [pouriamrt/ms-teams-cli](https://github.com/pouriamrt/ms-teams-cli)); `officecli` and `playwright-cli` skills come from those tools' own installers when the tools are on PATH
 
 ## Not included

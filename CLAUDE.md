@@ -41,7 +41,6 @@ All only remind; none blocks. Scripts live in `~/.claude/hooks/shared/`.
 
 - **simplify-gate** (Stop) — nudges a simplification pass once a session's diff reaches 20+ lines; re-armed on each prompt.
 - **prose-gate** (PostToolUse + Stop) — after prose files (`.md`/`.txt`/`.tex`) are written, reminds you to run the humanizer stack.
-- **memory-reminder** (UserPromptSubmit) — periodic nudge to save durable project knowledge to memory.
 
 ## Custom Skill Triggers
 

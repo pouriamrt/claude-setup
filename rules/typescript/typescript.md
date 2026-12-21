@@ -18,4 +18,4 @@ Base rules: `common/engineering.md`. Tool commands: `CLAUDE.md` Defaults (`bun`,
 - Validate at boundaries with Zod and derive types via `z.infer<typeof schema>`.
 - No `console.log` in production code; use a logger (pino, winston).
 - Secrets from `process.env`, checked at startup (throw if missing).
-- E2E for critical flows → `e2e-runner` agent (Playwright). Security audit → `security-reviewer` agent. Broader idioms → `coding-standards` and `frontend-patterns` skills.
+- E2E for critical flows → `playwright-cli` skill. Security audit → `security-reviewer` agent. Broader idioms → `coding-standards` and `frontend-patterns` skills.

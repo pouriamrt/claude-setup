@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Behavior test for the simplify-gate and memory-reminder hooks, run against a throwaway repo.
+# Behavior test for the simplify-gate hooks, run against a throwaway repo.
 # HOOKS_DIR=<dir> tests another copy of the scripts.
 set -u
 HOOKS_DIR="${HOOKS_DIR:-$(cd "$(dirname "$0")/../hooks" && pwd)}"
@@ -56,13 +56,6 @@ for p in "/review" "/code-review main" "/code-review:code-review" '/simplify\nth
   check "  and the work stays acknowledged" "" "$(prompt hi)"
 done
 
-remind() { hook memory-reminder.sh "{\"session_id\":\"s\",\"cwd\":\"$1\",\"prompt\":\"hi\"}"; }
-check "memory: first prompt reminds" "Periodic memory check" "$(remind 'C:\\code\\my repo')"
-check "memory: second prompt is silent" "" "$(remind 'C:\\code\\my repo')"
-check "memory: another folder reminds" "Periodic memory check" "$(remind '/code/other')"
-check "memory: stamp name" "C--code-my-repo" "$(ls "$HOME/.claude/hooks/.memory-reminder")"
-echo 1 > "$HOME/.claude/hooks/.memory-reminder/C--code-my-repo"
-check "memory: reminds again after the interval" "Periodic memory check" "$(remind 'C:\\code\\my repo')"
 
 # Claude Code is a native program on Windows, and its pipe behaves differently from a shell pipe.
 native() {
@@ -76,7 +69,5 @@ rm -f "$TEMP"/claude-acked-*
 check "native pipe: prompt reminder" '{"hookSpecificOutput"' "$(native simplify-rearm.sh '{"prompt":"hi"}')"
 check "native pipe: review command" "" "$(native simplify-rearm.sh '{"prompt":"/review"}')"
 check "native pipe: stop" "{}" "$(native simplify-gate.sh '{}')"
-check "native pipe: memory" '{"hookSpecificOutput"' "$(native memory-reminder.sh '{"cwd":"/native"}')"
-check "native pipe: memory used the folder" "-native" "$(ls "$HOME/.claude/hooks/.memory-reminder")"
 
 [ "$fails" -eq 0 ] && echo "all ok" || { echo "$fails failed"; exit 1; }

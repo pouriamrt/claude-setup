@@ -119,7 +119,7 @@ check local-list-read          "grep -q 'skills add someone/private-repo -s priv
 
 # --- no profile: as before, minus video-analyzer
 new_home; run --offline
-check no-profile-skills  "[ \"\$(links)\" = 'c4-architecture-deck downloading-meeting-transcripts explain-work repomix team-driven-development ' ]"
+check no-profile-skills  "[ \"\$(links)\" = 'downloading-meeting-transcripts explain-work team-driven-development ' ]"
 check no-profile-no-extras "! grep -qE 'leak-denylist|auth login' '$T/run.log'"
 check no-profile-file    "[ ! -e \"$C/.claude-setup-profile\" ]"
 run --profile ai-pc --offline; printf 'skill video-analyzer\n' >> "$P/own.txt"; run --offline

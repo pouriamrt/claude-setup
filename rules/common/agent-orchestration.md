@@ -23,7 +23,7 @@ If the superpowers plugin is installed, after `superpowers:writing-plans` offer 
 
 ## Roster
 
-`~/.claude/agents/`; each description is injected every session. Most specific match wins; unlisted → `general-purpose`. **Auto**: complex feature → planner · code just written → code-reviewer · bugfix/feature → tdd-guide · architectural decision → architect · build failure → build-error-resolver · frontend → `impeccable` + `design-taste-frontend` skills. Hard problems → split-role subagents (factual, senior engineer, security, consistency, redundancy). Mechanical work → downshift the model (`models.md`).
+`~/.claude/agents/`; each description is injected every session. Most specific match wins; unlisted → `general-purpose`. **Auto**: complex feature → planner · code just written → code-reviewer · architectural decision → architect · build failure → build-error-resolver · frontend → `impeccable` + `design-taste-frontend` skills. Hard problems → split-role subagents (factual, senior engineer, security, consistency, redundancy). Mechanical work → downshift the model (`models.md`).
 
 ## Dispatch contract
 

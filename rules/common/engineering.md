@@ -6,7 +6,7 @@ Scope: project code. One-off scripts and trivial edits follow `ponytail` — one
 
 1. **Reuse first** — stop at the first hit: `gh search repos|code` → vendor docs (Context7 if available) for API and version facts → web search only if both fall short. Check npm/PyPI/crates.io before writing a utility; fork, port, or wrap a project that solves 80%+ over net-new code.
 2. **Plan** — 1-2 sentences (files/steps/risks). Multi-file feature or architecture change → `planner` agent.
-3. **TDD** where a suite exists. Test → see it FAIL → minimal code → PASS → refactor. `tdd-guide` agent for new features. Minimum 80% coverage; unit + integration (API endpoints, DB ops) + E2E (critical flows) all required.
+3. **TDD** where a suite exists. Test → see it FAIL → minimal code → PASS → refactor. Minimum 80% coverage; unit + integration (API endpoints, DB ops) + E2E (critical flows) all required.
 4. **Review** — `code-reviewer` agent right after writing; fix CRITICAL + HIGH, MEDIUM where practical.
 5. **Commit** — see Git.
 
