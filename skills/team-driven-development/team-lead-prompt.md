@@ -93,7 +93,7 @@ Agent:
     1. Send fix instructions to the implementer via SendMessage
     2. Implementer fixes
     3. Re-dispatch reviewer
-    4. Repeat until APPROVED
+    4. Repeat until APPROVED, at most 3 rounds; then escalate to the user with the open findings
 
     **When reviewer reports APPROVED on a critical-path task:**
     1. Mark task as completed in tasks.md

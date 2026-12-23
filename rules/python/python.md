@@ -5,7 +5,7 @@ paths:
 ---
 # Python
 
-Base rules: `common/engineering.md`. Tool commands: `CLAUDE.md` Defaults. Idioms → `python-patterns` skill; pytest patterns → `python-testing` skill. No format or type-check hook is registered, so run them yourself.
+Base rules: `common/engineering.md`. Tool commands: `CLAUDE.md` Defaults. Pytest patterns → `python-testing` skill. No format or type-check hook is registered, so run them yourself.
 
 ## Style
 

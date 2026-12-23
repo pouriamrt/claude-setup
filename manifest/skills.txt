@@ -1,6 +1,5 @@
 # Third-party skills installed with: npx skills add <owner/repo> -s <skill> -g -a claude-code -y --copy
 # Format: <owner/repo> <skill-name> [other installed dir names that count as present]
-mattpocock/skills code-review
 mattpocock/skills grilling
 mattpocock/skills tdd
 blader/humanizer humanizer

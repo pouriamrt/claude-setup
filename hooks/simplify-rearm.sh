@@ -38,7 +38,7 @@ simplify_gate_load || exit 0
 # runs, so any churn the command itself produces would get counted as
 # "unreviewed" on the next Stop. Instead, drop a sentinel and let the Stop
 # hook ack the post-command total.
-review_re='"prompt"[[:space:]]*:[[:space:]]*"/([a-z0-9_-]+:)?(simplify|code-simplifier|review|code-review|review-pr|requesting-code-review)( |"|\\[nrt])'
+review_re='"prompt"[[:space:]]*:[[:space:]]*"/([a-z0-9_-]+:)?(simplify|code-simplifier|review|code-review|spec-review|review-pr|requesting-code-review)( |"|\\[nrt])'
 if [[ "$input" =~ $review_re ]]; then
   : > "$rearm_sentinel"
   exit 0

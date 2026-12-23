@@ -107,7 +107,7 @@ Without a profile, nothing is deleted. With one, an item whose line you deleted 
 | `rules/` | Engineering pipeline, agent orchestration, model choice, code-search routing, per-language rules (Python, TypeScript, C++) |
 | `hooks/` | `simplify-gate` (nudges a simplification pass after 20+ changed lines), `prose-gate` (reminds you to de-AI written prose) |
 | `commands/` | `/gloop` for bounded generate-verify-fix workflows, plus a few commands kept from everything-claude-code |
-| `skills/` | `explain-work`, `downloading-meeting-transcripts`, `team-driven-development` (works best with the official superpowers plugin). `video-analyzer` comes only with a profile: it needs `uv` and a `GEMINI_API_KEY`, and it sends the video to Google |
+| `skills/` | `explain-work`, `downloading-meeting-transcripts`, `team-driven-development` (works best with the official superpowers plugin), `spec-review` (standards and spec; bugs are the built-in `/code-review`), and shortened `python-testing` and `backend-patterns`. `video-analyzer` comes only with a profile: it needs `uv` and a `GEMINI_API_KEY`, and it sends the video to Google |
 | `statusline-command.sh` | Model, context use, rate limits and running tasks in the status line |
 | `profiles/` | The `ai-pc` lists described above |
 | `settings.base.json` | Attribution off, agent teams on, auto permission mode, the hooks above |
@@ -116,7 +116,7 @@ Without a profile, nothing is deleted. With one, an item whose line you deleted 
 
 Listed in `manifest/`, fetched at install time, credited to their authors:
 
-- **Engineering:** `code-review`, `grilling`, `tdd` ([mattpocock/skills](https://github.com/mattpocock/skills)), `libcst-codemod` ([pouriamrt/libcst-codemod](https://github.com/pouriamrt/libcst-codemod)), and 13 agents, 15 commands and 8 language skills from [affaan-m/everything-claude-code](https://github.com/affaan-m/everything-claude-code)
+- **Engineering:** `grilling`, `tdd` ([mattpocock/skills](https://github.com/mattpocock/skills)), `libcst-codemod` ([pouriamrt/libcst-codemod](https://github.com/pouriamrt/libcst-codemod)), and 13 agents, 14 commands and 5 language skills from [affaan-m/everything-claude-code](https://github.com/affaan-m/everything-claude-code)
 - **Frontend:** `impeccable` ([pbakaus/impeccable](https://github.com/pbakaus/impeccable)), `modern-web-guidance` ([GoogleChrome/modern-web-guidance](https://github.com/GoogleChrome/modern-web-guidance)), `design-taste-frontend` ([Leonxlnx/taste-skill](https://github.com/Leonxlnx/taste-skill))
 - **Diagrams:** `archify` ([tt-a1i/archify](https://github.com/tt-a1i/archify))
 - **Writing:** `humanizer` ([blader/humanizer](https://github.com/blader/humanizer)), `structural-humanizer` ([NulightJens/humanizer-stack](https://github.com/NulightJens/humanizer-stack))

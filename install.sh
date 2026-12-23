@@ -161,6 +161,7 @@ install_skills_manifest() {
     if [ -n "$present" ] && [ $UPDATE -eq 0 ]; then continue; fi
     if run npx -y skills add "$repo" -s "$skill" -g -a claude-code -y --copy < /dev/null > /dev/null 2>&1; then
       note "skill $skill <- $repo"
+      [ $DRY -eq 1 ] || rm -rf "$C/skills/$skill/.claude-plugin"   # with a plugin manifest the skill loads twice
       [ -n "$present" ] || record skill "$skill" "$repo"
     else fail "skill $skill <- $repo (run: npx skills add $repo -s $skill -g -a claude-code)"; fi
   done < <(list_lines skills.txt)
