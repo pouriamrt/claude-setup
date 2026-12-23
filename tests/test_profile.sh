@@ -25,15 +25,16 @@ reset_lists() { # small made-up lists, so tests do not depend on the real ones
 # --- the real ai-pc lists, before the tests replace them
 names() { cat "$P"/{plugins,skills,clone,ecc,own,tools,mcp}.txt | tr -d '\r' | grep -vE '^(#|$)'; }
 for n in superpowers ponytail context7 pyright-lsp typescript-lsp frontend-design watch codex claude-md-management last30days \
-  visual-explainer langchain-skills humanizer structural-humanizer code-review grilling explain-work outlook-cli teams-cli officecli \
+  visual-explainer langchain-skills humanizer structural-humanizer spec-review grilling explain-work outlook-cli teams-cli officecli \
   downloading-meeting-transcripts agent-reach playwright-cli impeccable design-taste-frontend archify llama-cpp gguf-quantization \
   hf-cli rocm-doctor apu-memory-tuner supabase-postgres-best-practices property-based-testing video-analyzer code-reviewer \
-  python-reviewer security-reviewer python-patterns backend-patterns team-driven-development gloop verify codegraph chrome-devtools; do
+  python-reviewer security-reviewer python-testing backend-patterns team-driven-development gloop verify codegraph chrome-devtools; do
   names | grep -qE "(^|[ /])$n([ @.|]|\$)" || bad "ai-pc lists $n"
 done
 check left-out-on-purpose "! names | grep -E 'caveman|adhd'"
+check built-in-code-review-visible "! cat '$P'/*.txt '$R'/manifest/*.txt | grep -E '(^|[ /])code-review([ .]|\$)' && [ ! -e '$R/skills/code-review' ]"
 # What the shared instructions tell Claude to use must be installed, or the profile must name a replacement.
-for n in $(cat "$R"/manifest/{skills,ecc}.txt | tr -d '\r' | grep -vE '^(#|$)' | sed -E 's|^[^ ]+/[^ ]+ ([^ ]+).*|\1|; s|.*/||; s|\.md$||') team-driven-development gloop verify; do
+for n in $(cat "$R"/manifest/{skills,ecc}.txt | tr -d '\r' | grep -vE '^(#|$)' | sed -E 's|^[^ ]+/[^ ]+ ([^ ]+).*|\1|; s|.*/||; s|\.md$||') team-driven-development spec-review python-testing backend-patterns gloop verify; do
   grep -qE "\`/?$n\`|\*\*$n\*\*" "$R/CLAUDE.md" "$R"/rules/*/*.md || continue
   names | grep -qE "(^|[ /])$n([ @.|]|\$)" || grep -q "\`$n\`" "$P/CLAUDE.md" || bad "instructions mention $n, ai-pc does not install it"
 done
@@ -50,7 +51,7 @@ fake() { # fake <name>: body on stdin
 }
 fake npx <<'EOS'
 case "$*" in
-  *"skills add"*)    mkdir -p "$HOME/.claude/skills/$6" ;;
+  *"skills add"*)    mkdir -p "$HOME/.claude/skills/$6/.claude-plugin" ;;
   *"skills remove"*) rm -rf "$HOME/.claude/skills/$4" ;;
 esac
 EOS
@@ -119,7 +120,7 @@ check local-list-read          "grep -q 'skills add someone/private-repo -s priv
 
 # --- no profile: as before, minus video-analyzer
 new_home; run --offline
-check no-profile-skills  "[ \"\$(links)\" = 'downloading-meeting-transcripts explain-work team-driven-development ' ]"
+check no-profile-skills  "[ \"\$(links)\" = 'backend-patterns downloading-meeting-transcripts explain-work python-testing spec-review team-driven-development ' ]"
 check no-profile-no-extras "! grep -qE 'leak-denylist|auth login' '$T/run.log'"
 check no-profile-file    "[ ! -e \"$C/.claude-setup-profile\" ]"
 run --profile ai-pc --offline; printf 'skill video-analyzer\n' >> "$P/own.txt"; run --offline
@@ -147,6 +148,7 @@ check plugin-installed     "[ $(seen 'plugin install good@market -s user') -eq 1
 check off-plugin-disabled  "[ $(seen 'plugin disable') -eq 1 ] && [ $(seen 'plugin disable quiet@known -s user') -eq 1 ]"
 check mcp-added            "[ $(seen 'mcp add -s user graph -- graph-bin serve --mcp') -eq 1 ]"
 check every-kind-recorded  "[ \"\$(S | cut -f1 | sort -u | tr '\n' ' ')\" = 'clone command ecc mcp own plugin skill toolskill ' ]"
+check no-plugin-manifest   "[ -d \"$C/skills/writer\" ] && [ ! -e \"$C/skills/writer/.claude-plugin\" ]"
 check own-item-unrecorded  "! S | grep -q mine@known"
 
 state1=$(S); : > "$T/seen.txt"
@@ -184,6 +186,12 @@ check edited-agent-kept  "grep -rqx 'my edit' \"$C/backups\""
 check edited-skill-kept  "grep -rqx 'my skill edit' \"$C/backups\""
 check state-emptied      "[ -z \"\$(S)\" ]"
 check own-plugin-kept    "grep -q mine@known \"$H/fake-plugins\" && grep -q extra@known \"$H/fake-plugins\""
+
+# --- an ECC skill that becomes one of the repo's own: the new link survives the clean-up
+full_lists; new_home; run --profile ai-pc; mkdir -p "$R/skills/folder"
+sed -i '/folder/d' "$P/ecc.txt"; echo 'skill folder' >> "$P/own.txt"; run || bad "ecc-to-own exit"
+check ecc-to-own-linked    "[ -L \"$C/skills/folder\" ] && ! S | grep -q '^ecc.*folder'"
+rm -r "$R/skills/folder"
 
 # --- failures
 full_lists; new_home; echo 'plugin install good@market' > "$T/fail"

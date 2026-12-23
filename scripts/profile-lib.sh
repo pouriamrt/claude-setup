@@ -128,6 +128,7 @@ remove_item() { # remove_item <kind> <name> <detail>. An item that is already go
     ecc|command)
       path="$C/$2"; [ "$1" = ecc ] || path="$C/commands/$2.md"
       [ -e "$path" ] || return 0
+      [ "$1" = ecc ] && [ -L "$path" ] && return 0   # ECC items are copies: a link is this repo's own skill of that name
       if [ -f "$path" ] && [ "$(fingerprint "$path")" = "$3" ]; then rm "$path"; else backup "$path"; fi ;;
     *) return 1 ;;
   esac

@@ -2,6 +2,9 @@
 skill explain-work
 skill downloading-meeting-transcripts
 skill team-driven-development
+skill spec-review
+skill python-testing
+skill backend-patterns
 skill video-analyzer
 command gloop
 command verify

@@ -44,7 +44,8 @@ All only remind; none blocks. Scripts live in `~/.claude/hooks/shared/`.
 
 ## Custom Skill Triggers
 
-- **python-patterns** on any Python dev; **backend-patterns** on any backend/API/server work.
+- **backend-patterns** on any backend/API/server work.
 - **humanizer stack** (human-facing prose: docs, posts, emails/messages, papers): run `humanizer` then `structural-humanizer` before delivering — including message bodies composed via tools, which prose-gate can't see. Check `python ~/.agents/skills/humanizer-stack/scripts/copy_scan.py <file>`; suppress intentional lines with `copy-ignore`.
+- `[archify explainer: on-demand]`
 
 @~/.claude/CLAUDE.personal.md

@@ -186,7 +186,7 @@ When all implementation is done:
 1. Team lead dispatches reviewer agents in parallel (one per leaf task, or grouped by domain)
 2. Reviewers do full two-stage review (spec compliance, then code quality) since there's no urgency
 3. If issues found: team lead dispatches fix agents with specific instructions
-4. Re-review until all approved
+4. Re-review, at most 3 rounds per task; still not approved → stop and escalate to the user with the open findings
 
 **Why two-stage for batch:** No time pressure (nothing is blocked), so the thoroughness of two-stage review is worth it.
 
@@ -221,7 +221,7 @@ for each pair of tasks that CAN run in parallel:
 | Role | Model tier | Rationale |
 |------|-----------|-----------|
 | Team lead (orchestrator) | Most capable (opus) | Coordination, judgment, dependency management |
-| Implementer (foundation/critical) | Standard (sonnet) | Multi-file, integration concerns |
+| Implementer (foundation/critical) | Most capable (opus) | Multi-file, integration concerns |
 | Implementer (leaf/mechanical) | Fast (haiku) | Isolated, clear spec, 1-2 files |
 | Reviewer (inline) | Standard (sonnet) | Judgment on spec + quality combined |
 | Reviewer (batch) | Standard (sonnet) | Thorough two-stage review |
@@ -234,7 +234,7 @@ for each pair of tasks that CAN run in parallel:
 
 ## Step 6: Create the Team
 
-Spawn teammates via the `Agent` tool, giving each a `name` so `SendMessage` can address them (the session has one implicit team — `TeamCreate` is retired). Launch independent teammates in a single message so they run concurrently.
+Spawn teammates via the `Agent` tool, giving each a `name` so `SendMessage` can address them (the session has one implicit team). Launch independent teammates in a single message so they run concurrently.
 
 ### Team composition
 
@@ -359,7 +359,7 @@ You: I'm using Team-Driven Development to execute this plan.
   Tasks 4, 5, 6 run in parallel, task 4 and 6 both touch middleware.ts → worktree for task 6
 
 [Step 5: Models]
-  Team lead: opus | Task 1 impl: sonnet | Tasks 2,3: sonnet | Tasks 4,5,6: sonnet | Task 7: haiku
+  Team lead: opus | Task 1 impl: opus | Tasks 2,3: sonnet | Tasks 4,5,6: sonnet | Task 7: haiku
   Reviewers: sonnet | Integrator: opus
 
 [Step 6: Create team "{auth}-dev" with 3 implementers, 1 reviewer, 1 integrator]
@@ -409,6 +409,7 @@ You: I'm using Team-Driven Development to execute this plan.
 1. For inline: team lead sends fix instructions to implementer, implementer fixes, re-review
 2. For batch: team lead dispatches fix agent (fresh, with specific instructions), then re-review
 3. Never skip re-review after fixes
+4. After 3 rounds without approval, stop and escalate to the user with the open findings
 
 ### Integrator reports FAIL
 
@@ -463,7 +464,7 @@ You: I'm using Team-Driven Development to execute this plan.
 ## Integration
 
 **Required workflow skills:**
-- **superpowers:using-git-worktrees** - REQUIRED: Set up isolated workspace before starting
+- **superpowers:using-git-worktrees** - Only when Step 4 finds overlapping files
 - **superpowers:writing-plans** - Creates the plan this skill executes
 - **superpowers:finishing-a-development-branch** - Complete development after all tasks
 

@@ -2,7 +2,6 @@
 # Format: <owner/repo or URL> <skill-name> [other installed dir names that count as present]
 
 # Writing and review
-mattpocock/skills code-review
 mattpocock/skills grilling
 blader/humanizer humanizer
 

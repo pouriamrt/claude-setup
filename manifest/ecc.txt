@@ -13,7 +13,6 @@ agents/rust-build-resolver.md
 agents/rust-reviewer.md
 agents/security-reviewer.md
 commands/build-fix.md
-commands/code-review.md
 commands/cpp-build.md
 commands/cpp-review.md
 commands/cpp-test.md
@@ -27,10 +26,7 @@ commands/rust-test.md
 commands/test-coverage.md
 commands/update-codemaps.md
 commands/update-docs.md
-skills/backend-patterns
 skills/coding-standards
-skills/python-patterns
-skills/python-testing
 skills/frontend-patterns
 skills/e2e-testing
 skills/cpp-coding-standards
